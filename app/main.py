@@ -29,6 +29,7 @@ def build_context() -> AppContext:
 
     settings = Settings.load(paths.settings)
     engine = AudioEngine(master_volume=float(settings.get("master_volume")))
+    engine.configure_synth(settings.get("synth"))
     engine.configure_effects(
         settings.get("effects"),
         settings.get("effect_order"),

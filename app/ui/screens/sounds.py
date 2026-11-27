@@ -114,6 +114,7 @@ class SoundsScreen(QWidget):
         apply_to(settings, preset)
         settings.save()
         self.context.engine.set_master_volume(preset.volume)
+        self.context.engine.configure_synth(settings.get("synth"))
         self.context.engine.configure_effects(
             settings.get("effects"),
             settings.get("effect_order"),

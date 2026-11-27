@@ -21,6 +21,7 @@ class Preset:
     patch: int
     volume: float
     effects: dict[str, float]
+    synth: dict[str, float]
     effect_filter: str
     effect_cutoff: float
     factory: bool
@@ -33,6 +34,12 @@ class Preset:
             effects = {}
         if not isinstance(effects, dict):
             effects = {}
+        try:
+            synth = json.loads(row["synth"])
+        except (IndexError, KeyError, TypeError, ValueError):
+            synth = {}
+        if not isinstance(synth, dict):
+            synth = {}
         return cls(
             id=str(row["id"]),
             name=str(row["name"]),
@@ -41,6 +48,7 @@ class Preset:
             patch=int(row["patch"]),
             volume=float(row["volume"]),
             effects={name: float(value) for name, value in effects.items() if isinstance(value, (int, float))},
+            synth={name: float(value) for name, value in synth.items() if isinstance(value, (int, float))},
             effect_filter=str(row["effect_filter"]),
             effect_cutoff=float(row["effect_cutoff"]),
             factory=bool(row["factory"]),
@@ -74,6 +82,7 @@ def capture(settings) -> dict[str, object]:
         "patch": int(settings.get("soundfont_preset") or 0),
         "volume": float(settings.get("master_volume")),
         "effects": dict(settings.get("effects") or DEFAULT_STATE),
+        "synth": dict(settings.get("synth") or {}),
         "effect_filter": str(settings.get("effect_filter")),
         "effect_cutoff": float(settings.get("effect_cutoff")),
     }
@@ -84,6 +93,7 @@ def apply_to(settings, preset: Preset) -> None:
     settings.set("soundfont_preset", preset.patch)
     settings.set("master_volume", preset.volume)
     settings.set("effects", preset.effects)
+    settings.set("synth", preset.synth)
     settings.set("effect_filter", preset.effect_filter)
     settings.set("effect_cutoff", preset.effect_cutoff)
 
@@ -158,9 +168,9 @@ class PresetStore:
         clean_category = category if category in CATEGORIES else "User"
         with self.database.session() as connection:
             connection.execute(
-                "INSERT INTO presets (id, name, category, voice, patch, volume, effects, "
+                "INSERT INTO presets (id, name, category, voice, patch, volume, effects, synth, "
                 "effect_filter, effect_cutoff, factory, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     preset_id,
                     clean_name,
@@ -169,6 +179,7 @@ class PresetStore:
                     int(values["patch"]),
                     float(values["volume"]),
                     json.dumps(dict(values["effects"])),
+                    json.dumps(dict(values.get("synth") or {})),
                     str(values["effect_filter"]),
                     float(values["effect_cutoff"]),
                     1 if factory else 0,
@@ -200,6 +211,7 @@ class PresetStore:
             "patch": original.patch,
             "volume": original.volume,
             "effects": original.effects,
+            "synth": original.synth,
             "effect_filter": original.effect_filter,
             "effect_cutoff": original.effect_cutoff,
         }

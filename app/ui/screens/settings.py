@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from app.audio import soundfont
 from app.audio.effects import EFFECTS
+from app.audio.synth import clean_params as synth_params
 from app.config import ORG_NAME, VERSION
 from app.context import AppContext
 from app.formatting import format_size
@@ -143,6 +144,45 @@ class SettingsScreen(QWidget):
         effects_layout.addLayout(cutoff_row)
         layout.addWidget(effects)
 
+        synth = Panel()
+        synth_layout = QVBoxLayout(synth)
+        synth_layout.setContentsMargins(18, 16, 18, 16)
+        synth_layout.setSpacing(8)
+        synth_layout.addWidget(label("Synth controls", "Section"))
+        synth_layout.addWidget(
+            label("Shapes the built-in engine. SoundFont patches ignore these.", "Subtle")
+        )
+        self.synth_specs = (
+            ("attack", "Attack", 0, 2000, 1000.0, " ms"),
+            ("decay", "Decay", 10, 4000, 1000.0, " ms"),
+            ("sustain", "Sustain", 0, 100, 100.0, " %"),
+            ("release", "Release", 20, 2000, 1000.0, " ms"),
+            ("cutoff", "Cutoff", 80, 12000, 1.0, " Hz"),
+            ("resonance", "Resonance", 50, 800, 100.0, " %"),
+            ("unison", "Unison", 1, 4, 1.0, ""),
+            ("detune", "Detune", 0, 40, 1.0, " ct"),
+            ("fm_ratio", "FM ratio", 25, 1200, 100.0, ""),
+            ("fm_index", "FM index", 0, 1200, 100.0, ""),
+        )
+        self.synth_sliders: dict[str, QSlider] = {}
+        self.synth_values: dict[str, QLabel] = {}
+        for name, title, low, high, _scale, _unit in self.synth_specs:
+            row = QHBoxLayout()
+            row.addWidget(label(title, "Subtle"))
+            slider = QSlider(Qt.Horizontal)
+            slider.setRange(low, high)
+            slider.valueChanged.connect(self._synth_changed)
+            row.addWidget(slider, 1)
+            value = label("", "Value")
+            row.addWidget(value)
+            synth_layout.addLayout(row)
+            self.synth_sliders[name] = slider
+            self.synth_values[name] = value
+        reset_synth = button("Reset synth controls")
+        reset_synth.clicked.connect(self._reset_synth)
+        synth_layout.addWidget(reset_synth, alignment=Qt.AlignLeft)
+        layout.addWidget(synth)
+
         appearance = Panel()
         appearance_layout = QVBoxLayout(appearance)
         appearance_layout.setContentsMargins(18, 16, 18, 16)
@@ -248,6 +288,24 @@ class SettingsScreen(QWidget):
         scroll.setWidget(container)
         outer.addWidget(scroll)
 
+    def _synth_state(self) -> dict[str, float]:
+        return {
+            name: self.synth_sliders[name].value() / scale
+            for name, _title, _low, _high, scale, _unit in self.synth_specs
+        }
+
+    def _synth_changed(self, _value: int = 0) -> None:
+        for name, _title, _low, _high, _scale, unit in self.synth_specs:
+            self.synth_values[name].setText(f"{self.synth_sliders[name].value()}{unit}")
+        self.context.engine.configure_synth(self._synth_state())
+
+    def _reset_synth(self) -> None:
+        self.context.settings.set("synth", {})
+        self.context.settings.save()
+        self.context.engine.configure_synth({})
+        self.refresh()
+        self.message.emit("Synth controls reset to the voice defaults.")
+
     def _effect_changed(self, value: int) -> None:
         for name, slider in self.effect_sliders.items():
             self.effect_values[name].setText(f"{slider.value()}%")
@@ -312,6 +370,13 @@ class SettingsScreen(QWidget):
         font_ok, font_detail = soundfont.status(self.font_field.text().strip())
         self.font_status.setText(font_detail)
         self.instrument_box.setEnabled(font_ok)
+        params = synth_params(settings.get("synth"), str(settings.get("engine_voice")))
+        for name, _title, _low, _high, scale, unit in self.synth_specs:
+            slider = self.synth_sliders[name]
+            slider.blockSignals(True)
+            slider.setValue(int(round(params[name] * scale)))
+            slider.blockSignals(False)
+            self.synth_values[name].setText(f"{slider.value()}{unit}")
         state = settings.get("effects") or {}
         for name, slider in self.effect_sliders.items():
             slider.blockSignals(True)
@@ -354,6 +419,7 @@ class SettingsScreen(QWidget):
         settings.set("engine_voice", self.voice_box.currentData())
         settings.set("soundfont", self.font_field.text().strip())
         settings.set("soundfont_preset", int(self.instrument_box.currentData() or 0))
+        settings.set("synth", self._synth_state())
         settings.set("effects", self._effect_state())
         settings.set("effect_order", list(EFFECTS))
         settings.set("effect_filter", str(self.filter_box.currentData()))
@@ -367,6 +433,7 @@ class SettingsScreen(QWidget):
         settings.set("sharing_enabled", self.sharing_box.isChecked())
         settings.save()
         self.context.engine.set_master_volume(float(settings.get("master_volume")))
+        self.context.engine.configure_synth(settings.get("synth"))
         self.context.engine.configure_effects(
             settings.get("effects"),
             settings.get("effect_order"),
@@ -388,6 +455,7 @@ class SettingsScreen(QWidget):
         self.context.settings.save()
         settings = self.context.settings
         self.context.engine.set_master_volume(float(settings.get("master_volume")))
+        self.context.engine.configure_synth(settings.get("synth"))
         self.context.engine.configure_effects(
             settings.get("effects"),
             settings.get("effect_order"),

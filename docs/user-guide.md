@@ -28,6 +28,17 @@ Settings has a Sound engine choice. On Sample pads, the default, each pad plays 
 
 Synth voices follow the pad layout, overlap, and loop exactly like samples, and the Sound tab shows which engine is running. Changing back to Sample pads brings your assignments back untouched; nothing is deleted either way.
 
+## Synth controls
+
+Settings has a Synth controls panel that shapes the built-in engine. SoundFont patches ignore it.
+
+- **Attack, Decay, Sustain, Release** — 0–2000 ms, 10–4000 ms, 0–100 % and 20–2000 ms. The note holds at the sustain level until the release, which is where the buffer fades out.
+- **Cutoff and Resonance** — a low-pass filter from 80 Hz to 12 kHz, with resonance as Q from 0.5 to 8.
+- **Unison and Detune** — 1 to 4 stacked oscillators, spread up to 40 cents either side of the note. Detune is what makes the beating in Strings and Unison Saw.
+- **FM ratio and index** — the modulator's frequency as a multiple of the note, and how deep it cuts. Ratio sets the character (2 sounds like a piano, 3.5 like a bell, 7 like glass); index sets the brightness.
+
+Every voice starts from its own values, which is why the sliders move when you change patch. Moving a slider overrides them for the engine and applies to the next note. Reset synth controls clears the overrides and returns to the voice defaults. Presets store these values along with the patch and effects.
+
 ## Presets
 
 The Sounds screen holds the preset library. A preset stores the engine, the patch, the master volume and the whole effects chain, so loading one changes the sound completely.

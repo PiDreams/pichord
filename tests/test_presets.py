@@ -68,6 +68,22 @@ def test_capture_and_apply_round_trip(tmp_path) -> None:
     assert other.get("effect_cutoff") == 320.0
 
 
+def test_synth_settings_are_stored_in_presets(tmp_path) -> None:
+    settings = Settings(tmp_path / "settings.json")
+    settings.update(engine_voice="Saw", synth={"attack": 0.42, "cutoff": 640.0, "detune": 12.0})
+    store = PresetStore(Database(tmp_path / "db.sqlite"))
+    store.database.migrate()
+    preset = store.create("Custom", capture(settings))
+    stored = store.get(preset.id)
+    assert stored is not None
+    assert stored.synth["attack"] == 0.42
+    assert stored.synth["cutoff"] == 640.0
+
+    other = Settings(tmp_path / "other.json")
+    apply_to(other, stored)
+    assert other.get("synth")["detune"] == 12.0
+
+
 def test_sounds_screen_lists_and_loads(application, context: AppContext) -> None:
     context.presets = PresetStore(context.library.database)
     context.presets.seed()
@@ -81,6 +97,7 @@ def test_sounds_screen_lists_and_loads(application, context: AppContext) -> None
     first = context.presets.list()[0]
     assert context.settings.get("engine_voice") == first.voice
     assert context.settings.get("soundfont_preset") == first.patch
+    assert context.engine._synth_params == context.settings.get("synth")
     window.close()
 
 

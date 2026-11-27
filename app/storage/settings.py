@@ -7,6 +7,7 @@ from typing import Any
 
 from app.audio import soundfont
 from app.audio.effects import DEFAULT_CUTOFF, DEFAULT_STATE, EFFECTS, FILTER_KINDS
+from app.audio.synth import PARAMS as SYNTH_PARAMS
 from app.audio.synth import VOICES as SYNTH_VOICES
 from app.input.hotkeys import clean_map
 from app.sharing.urls import normalise_service_url
@@ -23,6 +24,7 @@ DEFAULTS: dict[str, Any] = {
     "engine_voice": "samples",
     "soundfont": "",
     "soundfont_preset": 0,
+    "synth": {},
     "effects": dict(DEFAULT_STATE),
     "effect_order": list(EFFECTS),
     "effect_filter": "off",
@@ -95,6 +97,21 @@ def _as_effects(value: Any) -> dict[str, float]:
     return state
 
 
+def _as_synth(value: Any) -> dict[str, float]:
+    if not isinstance(value, dict):
+        return {}
+    state: dict[str, float] = {}
+    for name, (low, high, _default) in SYNTH_PARAMS.items():
+        number = value.get(name)
+        if isinstance(number, bool) or not isinstance(number, (int, float)):
+            continue
+        try:
+            state[name] = max(low, min(high, float(number)))
+        except (TypeError, ValueError):
+            continue
+    return state
+
+
 def _as_order(value: Any) -> list[str]:
     chosen: list[str] = []
     if isinstance(value, (list, tuple)):
@@ -156,6 +173,7 @@ class Settings:
             "engine_voice": _as_choice(values.get("engine_voice"), ENGINE_VOICES, "samples"),
             "soundfont": _as_text(values.get("soundfont")),
             "soundfont_preset": _as_index(values.get("soundfont_preset"), INSTRUMENTS),
+            "synth": _as_synth(values.get("synth")),
             "effects": _as_effects(values.get("effects")),
             "effect_order": _as_order(values.get("effect_order")),
             "effect_filter": _as_choice(values.get("effect_filter"), FILTER_KINDS, "off"),

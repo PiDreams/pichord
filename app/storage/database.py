@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 MIGRATIONS = (
     """
@@ -71,6 +71,9 @@ MIGRATIONS = (
         updated_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_presets_name ON presets(name);
+    """,
+    """
+    ALTER TABLE presets ADD COLUMN synth TEXT NOT NULL DEFAULT '{}';
     """,
 )
 

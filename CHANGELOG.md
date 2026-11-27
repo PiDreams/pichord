@@ -22,6 +22,7 @@ Changed:
 - Built-in synth engine with Saw, Sine, FM piano, FM bell and Strings voices, chosen in Settings and playable with or without samples
 - FluidSynth SoundFont engine with 14 synth patches instead of acoustic instruments, an .sf2 path setting and a status line that names what is missing
 - Square, triangle, unison saw, dream pad and sub bass voices join the built-in synth
+- Synth controls panel with ADSR, cutoff, resonance, unison, detune, FM ratio and FM index, saved in presets
 - Preset library with 17 factory sounds, save, rename, duplicate, delete and search on the new Sounds screen
 - Patch stepper on the main screen, walking every synth and auditioning it on the selected pad
 - Effects chain with drive, low/high-pass filter, chorus, tremolo, delay and reverb, adjustable in Settings

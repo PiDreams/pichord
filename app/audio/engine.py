@@ -57,6 +57,7 @@ class AudioEngine:
         self._cache: dict[str, np.ndarray] = {}
         self._synth_cache: dict[tuple[object, ...], np.ndarray] = {}
         self._effects = Chain(self.sample_rate)
+        self._synth_params: dict[str, float] = {}
         self._stream = None
         self._backend = None
         self.available = False
@@ -92,6 +93,11 @@ class AudioEngine:
         chain = Chain(self.sample_rate)
         chain.configure(state, order, kind, cutoff)
         self._effects = chain
+
+    def configure_synth(self, params: dict | None = None) -> None:
+        self._synth_params = dict(params or {})
+        with self._lock:
+            self._synth_cache.clear()
 
     @property
     def effects(self) -> Chain:
@@ -190,7 +196,8 @@ class AudioEngine:
         if name == "SoundFont":
             cache_key = (name, int(midi), self.sample_rate, int(preset), str(soundfont_path))
         else:
-            cache_key = (name, int(midi), self.sample_rate)
+            stamp = tuple(sorted((key, round(float(value), 3)) for key, value in self._synth_params.items()))
+            cache_key = (name, int(midi), self.sample_rate, stamp)
         with self._lock:
             cached = self._synth_cache.get(cache_key)
         if cached is not None:
@@ -200,7 +207,7 @@ class AudioEngine:
             if rendered is None:
                 raise AudioError(soundfont.status(str(soundfont_path))[1])
         else:
-            rendered = synth.render(name, int(midi), self.sample_rate)
+            rendered = synth.render(name, int(midi), self.sample_rate, self._synth_params)
         with self._lock:
             if len(self._synth_cache) >= CACHE_LIMIT:
                 self._synth_cache.pop(next(iter(self._synth_cache)))
