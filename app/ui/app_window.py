@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from app.config import VERSION
 from app.context import AppContext
+from app.input.keyboard import PadKeyboard
 from app.sharing.queue import QUEUED, UPLOADING
 from app.ui.screens.files import FilesScreen
 from app.ui.screens.home import HomeScreen
@@ -56,6 +57,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Ready")
+        self.keyboard = PadKeyboard(self, self)
         self._wire()
         self._timer = QTimer(self)
         self._timer.setInterval(4000)
@@ -94,6 +96,8 @@ class MainWindow(QMainWindow):
         return panel
 
     def _wire(self) -> None:
+        self.keyboard.pad_pressed.connect(self.home.trigger_pad)
+        self.keyboard.stop_requested.connect(self.home.stop_all)
         self.home.message.connect(self._show_message)
         self.home.navigate_requested.connect(self.open_screen)
         self.library.message.connect(self._show_message)

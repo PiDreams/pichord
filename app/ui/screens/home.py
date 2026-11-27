@@ -12,10 +12,8 @@ from PySide6.QtWidgets import (
 
 from app.audio.engine import AudioError
 from app.context import AppContext
-from app.input.keymap import PAD_IDS, PAD_ROWS
+from app.input.keymap import PAD_ROWS, PAD_SHORTCUTS
 from app.ui.widgets import Panel, ScreenHeader, button, label, truncate
-
-KEY_TRIGGERS = dict(zip("12345678qwertyui", PAD_IDS, strict=True))
 
 
 class PadButton(QPushButton):
@@ -29,12 +27,13 @@ class PadButton(QPushButton):
 
     def show_assignment(self, sample_name: str | None) -> None:
         self.setProperty("assigned", sample_name is not None)
+        shortcut = PAD_SHORTCUTS.get(self.key_id, "")
         if sample_name:
             self.setText(f"{self.key_id}\n{truncate(sample_name, 16)}")
-            self.setToolTip(sample_name)
+            self.setToolTip(f"{sample_name}\nComputer key: {shortcut.upper()}")
         else:
             self.setText(self.key_id)
-            self.setToolTip("No sound assigned")
+            self.setToolTip(f"No sound assigned\nComputer key: {shortcut.upper()}")
         self.style().unpolish(self)
         self.style().polish(self)
 
@@ -75,7 +74,12 @@ class HomeScreen(QWidget):
                 grid.addWidget(pad, row_index, column_index)
                 self.pads[key_id] = pad
         layout.addWidget(board, 1)
-        layout.addWidget(label("Computer keys: 1-8 and Q to I play the pads, Esc stops all.", "Subtle"))
+        layout.addWidget(
+            label(
+                "Computer keys: 1-8 top row, Q-I bottom row, Esc stops all. They work on every screen.",
+                "Subtle",
+            )
+        )
 
         footer = Panel()
         footer_row = QHBoxLayout(footer)
@@ -143,18 +147,6 @@ class HomeScreen(QWidget):
             self.audio_badge.setText("Audio unavailable")
             self.notice.setText(engine_error)
             self.notice.show()
-
-    def keyPressEvent(self, event) -> None:
-        text = event.text().lower()
-        if text in KEY_TRIGGERS:
-            self.trigger_pad(KEY_TRIGGERS[text])
-            event.accept()
-            return
-        if event.key() == Qt.Key_Escape:
-            self.stop_all()
-            event.accept()
-            return
-        super().keyPressEvent(event)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)

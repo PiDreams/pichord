@@ -6,18 +6,17 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLineEdit
 
 from app.audio.engine import AudioEngine
 from app.config import Paths
 from app.context import AppContext
-from app.input.keymap import PAD_IDS, KeyMap
+from app.input.keymap import PAD_IDS, PAD_KEYS, KeyMap
 from app.library.library import Library
 from app.sharing.queue import UploadQueue
 from app.storage.database import Database
 from app.storage.settings import Settings
 from app.ui.app_window import MainWindow
-from app.ui.screens.home import KEY_TRIGGERS
 from tests.conftest import write_wav
 
 
@@ -55,8 +54,8 @@ def test_window_builds_every_screen(application, context: AppContext) -> None:
 
 
 def test_keyboard_covers_the_whole_layout() -> None:
-    assert len(KEY_TRIGGERS) == 16
-    assert set(KEY_TRIGGERS.values()) == set(PAD_IDS)
+    assert len(PAD_KEYS) == 16
+    assert set(PAD_KEYS.values()) == set(PAD_IDS)
 
 
 def test_keyboard_press_reaches_pad(application, context: AppContext) -> None:
@@ -67,6 +66,40 @@ def test_keyboard_press_reaches_pad(application, context: AppContext) -> None:
     QTest.keyClick(window.home, Qt.Key_1)
     assert messages
     assert "C3 has no sound" in messages[-1]
+    window.close()
+
+
+def test_keyboard_plays_with_focus_on_another_widget(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    window.show()
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    window.home.volume.setFocus()
+    QTest.keyClick(window.home.volume, Qt.Key_Q)
+    assert messages
+    assert "G#3 has no sound" in messages[-1]
+    window.close()
+
+
+def test_typing_in_a_text_field_does_not_play_pads(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    window.show()
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    field = QLineEdit(window)
+    field.show()
+    field.setFocus()
+    QTest.keyClick(field, Qt.Key_1)
+    assert messages == []
+    window.close()
+
+
+def test_escape_stops_every_sound(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    window.show()
+    window.home.now_playing.setText("C3   ·   pad")
+    QTest.keyClick(window.home, Qt.Key_Escape)
+    assert window.home.now_playing.text() == "Nothing playing"
     window.close()
 
 

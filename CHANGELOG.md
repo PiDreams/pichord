@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Changed:
+
+- Computer keyboard pad triggers now work on every screen and are ignored while typing in a text field
+
 ## 0.1.0 - 2026-11-26
 
 First local-first build of PiChord Standard.

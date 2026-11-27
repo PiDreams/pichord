@@ -11,6 +11,8 @@ PAD_ROWS = (
     ("G#3", "A3", "A#3", "B3", "C4", "C#4", "D4", "D#4"),
 )
 PAD_IDS = tuple(label for row in PAD_ROWS for label in row)
+PAD_KEYS = dict(zip("12345678qwertyui", PAD_IDS, strict=True))
+PAD_SHORTCUTS = {pad: key for key, pad in PAD_KEYS.items()}
 
 
 @dataclass(frozen=True)
