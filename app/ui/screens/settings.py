@@ -1,0 +1,231 @@
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLineEdit,
+    QScrollArea,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.config import ORG_NAME, VERSION
+from app.context import AppContext
+from app.formatting import format_size
+from app.sharing.client import SharingClient, SharingError
+from app.sharing.urls import normalise_service_url
+from app.storage.settings import THEMES
+from app.ui.widgets import Panel, ScreenHeader, button, confirm, info, label, warn
+
+THEME_LABELS = {"mocha": "Mocha", "mist": "Mist blue", "midnight": "Midnight"}
+
+
+class SettingsScreen(QWidget):
+    message = Signal(str)
+    theme_changed = Signal(str)
+    settings_saved = Signal()
+
+    def __init__(self, context: AppContext, parent=None):
+        super().__init__(parent)
+        self.context = context
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        container = QWidget()
+        layout = QVBoxLayout(container)
+        layout.setContentsMargins(28, 24, 28, 24)
+        layout.setSpacing(14)
+        layout.addWidget(ScreenHeader("Settings", "Sound, appearance, sharing and storage"))
+
+        sound = Panel()
+        sound_layout = QVBoxLayout(sound)
+        sound_layout.setContentsMargins(18, 16, 18, 16)
+        sound_layout.setSpacing(10)
+        sound_layout.addWidget(label("Sound", "Section"))
+        volume_row = QHBoxLayout()
+        volume_row.addWidget(label("Master volume", "Subtle"))
+        self.volume = QSlider(Qt.Horizontal)
+        self.volume.setRange(0, 100)
+        self.volume.valueChanged.connect(self._volume_changed)
+        volume_row.addWidget(self.volume, 1)
+        self.volume_value = label("80%", "Value")
+        volume_row.addWidget(self.volume_value)
+        sound_layout.addLayout(volume_row)
+        self.audio_info = label("", "Subtle")
+        sound_layout.addWidget(self.audio_info)
+        layout.addWidget(sound)
+
+        appearance = Panel()
+        appearance_layout = QVBoxLayout(appearance)
+        appearance_layout.setContentsMargins(18, 16, 18, 16)
+        appearance_layout.setSpacing(10)
+        appearance_layout.addWidget(label("Appearance", "Section"))
+        theme_row = QHBoxLayout()
+        theme_row.addWidget(label("Theme", "Subtle"))
+        self.theme_box = QComboBox()
+        for name in THEMES:
+            self.theme_box.addItem(THEME_LABELS.get(name, name.title()), name)
+        theme_row.addWidget(self.theme_box, 1)
+        appearance_layout.addLayout(theme_row)
+        self.boot_box = QCheckBox("Play the boot animation")
+        appearance_layout.addWidget(self.boot_box)
+        self.motion_box = QCheckBox("Reduce motion")
+        appearance_layout.addWidget(self.motion_box)
+        layout.addWidget(appearance)
+
+        sharing = Panel()
+        sharing_layout = QVBoxLayout(sharing)
+        sharing_layout.setContentsMargins(18, 16, 18, 16)
+        sharing_layout.setSpacing(10)
+        sharing_layout.addWidget(label("PiChord Sharing", "Section"))
+        sharing_layout.addWidget(
+            label("Uploads wait in a local backlog until the service is reachable.", "Subtle")
+        )
+        self.sharing_box = QCheckBox("Send queued uploads automatically")
+        sharing_layout.addWidget(self.sharing_box)
+        url_row = QHBoxLayout()
+        url_row.addWidget(label("Service", "Subtle"))
+        self.url_field = QLineEdit()
+        self.url_field.setPlaceholderText("https://share.example.com")
+        url_row.addWidget(self.url_field, 1)
+        sharing_layout.addLayout(url_row)
+        token_row = QHBoxLayout()
+        token_row.addWidget(label("Token", "Subtle"))
+        self.token_field = QLineEdit()
+        self.token_field.setEchoMode(QLineEdit.Password)
+        self.token_field.setPlaceholderText("Optional access token")
+        token_row.addWidget(self.token_field, 1)
+        test = button("Check connection")
+        test.clicked.connect(self._test_connection)
+        token_row.addWidget(test)
+        sharing_layout.addLayout(token_row)
+        layout.addWidget(sharing)
+
+        storage = Panel()
+        storage_layout = QVBoxLayout(storage)
+        storage_layout.setContentsMargins(18, 16, 18, 16)
+        storage_layout.setSpacing(8)
+        storage_layout.addWidget(label("Storage", "Section"))
+        self.storage_info = label("", "Subtle")
+        storage_layout.addWidget(self.storage_info)
+        self.path_info = label(str(context.paths.root), "Subtle")
+        storage_layout.addWidget(self.path_info)
+        layout.addWidget(storage)
+
+        footer = QHBoxLayout()
+        save = button("Save settings", primary=True)
+        save.clicked.connect(self.save)
+        footer.addWidget(save)
+        reset = button("Reset settings")
+        reset.clicked.connect(self.reset)
+        footer.addWidget(reset)
+        about = button(f"About {ORG_NAME}")
+        about.clicked.connect(self.about)
+        footer.addWidget(about)
+        footer.addStretch(1)
+        footer.addWidget(label(f"Version {VERSION}", "Subtle"))
+        layout.addLayout(footer)
+        layout.addStretch(1)
+
+        scroll.setWidget(container)
+        outer.addWidget(scroll)
+
+    def _volume_changed(self, value: int) -> None:
+        self.volume_value.setText(f"{value}%")
+        self.context.engine.set_master_volume(value / 100.0)
+
+    def refresh(self) -> None:
+        settings = self.context.settings
+        self.volume.blockSignals(True)
+        self.volume.setValue(int(round(float(settings.get("master_volume")) * 100)))
+        self.volume.blockSignals(False)
+        self.volume_value.setText(f"{self.volume.value()}%")
+        index = self.theme_box.findData(settings.get("theme"))
+        self.theme_box.setCurrentIndex(index if index >= 0 else 0)
+        self.boot_box.setChecked(bool(settings.get("boot_animation")))
+        self.motion_box.setChecked(bool(settings.get("reduce_motion")))
+        self.sharing_box.setChecked(bool(settings.get("sharing_enabled")))
+        self.url_field.setText(str(settings.get("sharing_url") or ""))
+        self.token_field.setText(str(settings.get("sharing_token") or ""))
+        engine = self.context.engine
+        if engine.available:
+            self.audio_info.setText(f"Audio output ready at {engine.sample_rate} Hz on {engine.device_name}")
+        else:
+            self.audio_info.setText(engine.last_error or "Audio output is not available.")
+        summary = self.context.storage_summary()
+        self.storage_info.setText(
+            f"{summary['library_files']} samples using {format_size(summary['library_bytes'])}. "
+            f"{format_size(summary['free_bytes'])} free on this device."
+        )
+
+    def save(self) -> None:
+        url_text = self.url_field.text().strip()
+        try:
+            url = normalise_service_url(url_text) if url_text else ""
+        except ValueError as exc:
+            warn(self, str(exc))
+            return
+        settings = self.context.settings
+        settings.set("master_volume", self.volume.value() / 100.0)
+        settings.set("theme", self.theme_box.currentData())
+        settings.set("boot_animation", self.boot_box.isChecked())
+        settings.set("reduce_motion", self.motion_box.isChecked())
+        settings.set("sharing_url", url)
+        settings.set("sharing_token", self.token_field.text().strip())
+        settings.set("sharing_enabled", self.sharing_box.isChecked())
+        settings.save()
+        self.context.engine.set_master_volume(float(settings.get("master_volume")))
+        self.theme_changed.emit(str(settings.get("theme")))
+        self.context.configure_sharing(str(settings.get("sharing_url") or ""), str(settings.get("sharing_token") or ""))
+        if settings.get("sharing_enabled") and settings.get("sharing_url"):
+            self.context.start_sync()
+        self.settings_saved.emit()
+        self.refresh()
+        self.message.emit("Settings saved.")
+
+    def reset(self) -> None:
+        if not confirm(self, "Reset settings", "Return every setting to its default value?"):
+            return
+        self.context.settings.reset()
+        self.context.settings.save()
+        self.context.engine.set_master_volume(float(self.context.settings.get("master_volume")))
+        self.theme_changed.emit(str(self.context.settings.get("theme")))
+        self.refresh()
+        self.message.emit("Settings reset to defaults.")
+
+    def _test_connection(self) -> None:
+        url_text = self.url_field.text().strip()
+        if not url_text:
+            warn(self, "Enter the sharing service address first.")
+            return
+        try:
+            client = SharingClient(url_text, self.token_field.text().strip())
+            payload = client.ping()
+        except ValueError as exc:
+            warn(self, str(exc))
+            return
+        except SharingError as exc:
+            warn(self, exc.message)
+            return
+        name = payload.get("name") if isinstance(payload, dict) else None
+        detail = f"Connected to {name}." if name else "The sharing service is reachable."
+        info(self, detail)
+
+    def about(self) -> None:
+        info(
+            self,
+            "PiChord is a handheld sample instrument made by PiDream Studios.\n\n"
+            f"Version {VERSION}\n"
+            "Local samples, saved pads and an offline upload backlog.",
+        )
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.refresh()

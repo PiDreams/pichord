@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QMainWindow,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.config import VERSION
+from app.context import AppContext
+from app.sharing.queue import QUEUED, UPLOADING
+from app.ui.screens.files import FilesScreen
+from app.ui.screens.home import HomeScreen
+from app.ui.screens.library import LibraryScreen
+from app.ui.screens.settings import SettingsScreen
+from app.ui.screens.sync import SyncScreen
+from app.ui.widgets import NavButton, label
+
+
+class MainWindow(QMainWindow):
+    theme_changed = Signal(str)
+
+    def __init__(self, context: AppContext, parent=None):
+        super().__init__(parent)
+        self.context = context
+        self.setWindowTitle("PiChord")
+        self.resize(1120, 740)
+        self.setMinimumSize(880, 620)
+
+        central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._build_nav())
+
+        self.stack = QStackedWidget()
+        self.home = HomeScreen(context)
+        self.library = LibraryScreen(context)
+        self.files = FilesScreen(context)
+        self.sharing = SyncScreen(context)
+        self.settings = SettingsScreen(context)
+        self.screens = {
+            "home": self.home,
+            "library": self.library,
+            "files": self.files,
+            "sharing": self.sharing,
+            "settings": self.settings,
+        }
+        for screen in self.screens.values():
+            self.stack.addWidget(screen)
+        layout.addWidget(self.stack, 1)
+        self.setCentralWidget(central)
+        self.statusBar().showMessage("Ready")
+        self._wire()
+        self._timer = QTimer(self)
+        self._timer.setInterval(4000)
+        self._timer.timeout.connect(self._refresh_status)
+        self._timer.start()
+        self._refresh_status()
+
+    def _build_nav(self) -> QFrame:
+        panel = QFrame()
+        panel.setObjectName("NavPanel")
+        panel.setFixedWidth(176)
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(16, 22, 16, 18)
+        layout.setSpacing(8)
+        layout.addWidget(label("PiChord", "Title"))
+        layout.addWidget(label("PiDream Studios", "Subtle"))
+        layout.addSpacing(18)
+        self.nav_group = QButtonGroup(self)
+        self.nav_group.setExclusive(True)
+        entries = (
+            ("Home", "home"),
+            ("Library", "library"),
+            ("Files", "files"),
+            ("Sharing", "sharing"),
+            ("Settings", "settings"),
+        )
+        for index, (title, key) in enumerate(entries):
+            nav = NavButton(title)
+            nav.clicked.connect(lambda checked=False, name=key: self.open_screen(name))
+            self.nav_group.addButton(nav, index)
+            layout.addWidget(nav)
+            if index == 0:
+                nav.setChecked(True)
+        layout.addStretch(1)
+        layout.addWidget(label(f"v{VERSION}", "Subtle"))
+        return panel
+
+    def _wire(self) -> None:
+        self.home.message.connect(self._show_message)
+        self.home.navigate_requested.connect(self.open_screen)
+        self.library.message.connect(self._show_message)
+        self.library.changed.connect(self._on_library_changed)
+        self.files.message.connect(self._show_message)
+        self.files.changed.connect(self._on_library_changed)
+        self.sharing.message.connect(self._show_message)
+        self.settings.message.connect(self._show_message)
+        self.settings.theme_changed.connect(self.theme_changed.emit)
+        self.settings.settings_saved.connect(self._refresh_status)
+
+    def open_screen(self, name: str) -> None:
+        screen = self.screens.get(name)
+        if screen is None:
+            return
+        self.stack.setCurrentWidget(screen)
+        index = list(self.screens).index(name)
+        button = self.nav_group.button(index)
+        if button is not None:
+            button.setChecked(True)
+        if name == "sharing":
+            self.sharing.refresh()
+
+    def _on_library_changed(self, _reason: str) -> None:
+        self.home.refresh()
+        if self.stack.currentWidget() is self.sharing:
+            self.sharing.refresh()
+
+    def _show_message(self, text: str) -> None:
+        self.statusBar().showMessage(text, 6000)
+
+    def _refresh_status(self) -> None:
+        engine = self.context.engine
+        parts = ["Audio ready" if engine.available else "Audio unavailable"]
+        stats = self.context.queue.stats()
+        waiting = stats[QUEUED] + stats[UPLOADING]
+        if waiting:
+            parts.append(f"{waiting} upload{'s' if waiting != 1 else ''} waiting")
+        if self.context.sync is not None and self.context.settings.get("sharing_enabled"):
+            parts.append("Sharing on")
+        self.statusBar().showMessage("   ·   ".join(parts))
+
+    def closeEvent(self, event) -> None:
+        self.context.settings.save()
+        self.context.stop_sync()
+        super().closeEvent(event)

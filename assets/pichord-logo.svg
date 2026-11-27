@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PiChord">
+  <rect width="512" height="512" rx="96" fill="#171310"/>
+  <rect x="72" y="248" width="368" height="176" rx="32" fill="#c9a27a"/>
+  <rect x="104" y="280" width="60" height="112" rx="14" fill="#171310"/>
+  <rect x="180" y="280" width="60" height="112" rx="14" fill="#171310"/>
+  <rect x="256" y="280" width="60" height="112" rx="14" fill="#171310"/>
+  <rect x="332" y="280" width="76" height="112" rx="14" fill="#171310"/>
+  <circle cx="256" cy="168" r="72" fill="none" stroke="#8fb3c9" stroke-width="20"/>
+  <path d="M256 96 L256 168 L308 200" fill="none" stroke="#8fb3c9" stroke-width="20" stroke-linecap="round"/>
+</svg>
