@@ -21,7 +21,8 @@ Changed:
 - OLED-style instrument screen with a monospace readout, colour-coded tabs and ivory keys
 - Built-in synth engine with Saw, Sine, FM piano, FM bell and Strings voices, chosen in Settings and playable with or without samples
 - FluidSynth SoundFont engine with 14 synth patches instead of acoustic instruments, an .sf2 path setting and a status line that names what is missing
-- Analog pad, Tape keys and Glass pluck voices join the built-in synth
+- Square, triangle, unison saw, dream pad and sub bass voices join the built-in synth
+- Effects chain with drive, low/high-pass filter, chorus, tremolo, delay and reverb, adjustable in Settings
 - Bigger chord readout, a visible selection ring, colour-coded tabs, two-tier pad labels and a footer that reports running loops
 - Computer keyboard pad triggers now work on every screen and are ignored while typing in a text field
 - Interface now uses a portrait layout, with the navigation bar across the top and the pads in two columns

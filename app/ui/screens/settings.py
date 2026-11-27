@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.audio import soundfont
+from app.audio.effects import EFFECTS
 from app.config import ORG_NAME, VERSION
 from app.context import AppContext
 from app.formatting import format_size
@@ -95,6 +97,51 @@ class SettingsScreen(QWidget):
         self.audio_info = label("", "Subtle")
         sound_layout.addWidget(self.audio_info)
         layout.addWidget(sound)
+
+        effects = Panel()
+        effects_layout = QVBoxLayout(effects)
+        effects_layout.setContentsMargins(18, 16, 18, 16)
+        effects_layout.setSpacing(8)
+        effects_layout.addWidget(label("Effects", "Section"))
+        effects_layout.addWidget(label("Applies to everything the pads play, in the order below.", "Subtle"))
+        self.effect_sliders: dict[str, QSlider] = {}
+        self.effect_values: dict[str, QLabel] = {}
+        for name, title in (
+            ("drive", "Drive"),
+            ("filter", "Filter"),
+            ("chorus", "Chorus"),
+            ("tremolo", "Tremolo"),
+            ("delay", "Delay"),
+            ("reverb", "Reverb"),
+        ):
+            row = QHBoxLayout()
+            row.addWidget(label(title, "Subtle"))
+            slider = QSlider(Qt.Horizontal)
+            slider.setRange(0, 100)
+            slider.valueChanged.connect(self._effect_changed)
+            row.addWidget(slider, 1)
+            value = label("0%", "Value")
+            row.addWidget(value)
+            effects_layout.addLayout(row)
+            self.effect_sliders[name] = slider
+            self.effect_values[name] = value
+        filter_row = QHBoxLayout()
+        filter_row.addWidget(label("Filter type", "Subtle"))
+        self.filter_box = QComboBox()
+        for name, text in (("off", "Off"), ("lowpass", "Low-pass"), ("highpass", "High-pass")):
+            self.filter_box.addItem(text, name)
+        filter_row.addWidget(self.filter_box, 1)
+        effects_layout.addLayout(filter_row)
+        cutoff_row = QHBoxLayout()
+        cutoff_row.addWidget(label("Cutoff", "Subtle"))
+        self.cutoff = QSlider(Qt.Horizontal)
+        self.cutoff.setRange(120, 12000)
+        self.cutoff.valueChanged.connect(self._effect_changed)
+        cutoff_row.addWidget(self.cutoff, 1)
+        self.cutoff_value = label("2400 Hz", "Value")
+        cutoff_row.addWidget(self.cutoff_value)
+        effects_layout.addLayout(cutoff_row)
+        layout.addWidget(effects)
 
         appearance = Panel()
         appearance_layout = QVBoxLayout(appearance)
@@ -201,6 +248,23 @@ class SettingsScreen(QWidget):
         scroll.setWidget(container)
         outer.addWidget(scroll)
 
+    def _effect_changed(self, value: int) -> None:
+        for name, slider in self.effect_sliders.items():
+            self.effect_values[name].setText(f"{slider.value()}%")
+        self.cutoff_value.setText(f"{self.cutoff.value()} Hz")
+        self._apply_effects()
+
+    def _effect_state(self) -> dict[str, float]:
+        return {name: slider.value() / 100.0 for name, slider in self.effect_sliders.items()}
+
+    def _apply_effects(self) -> None:
+        self.context.engine.configure_effects(
+            self._effect_state(),
+            list(EFFECTS),
+            str(self.filter_box.currentData()),
+            float(self.cutoff.value()),
+        )
+
     def _volume_changed(self, value: int) -> None:
         self.volume_value.setText(f"{value}%")
         self.context.engine.set_master_volume(value / 100.0)
@@ -248,6 +312,18 @@ class SettingsScreen(QWidget):
         font_ok, font_detail = soundfont.status(self.font_field.text().strip())
         self.font_status.setText(font_detail)
         self.instrument_box.setEnabled(font_ok)
+        state = settings.get("effects") or {}
+        for name, slider in self.effect_sliders.items():
+            slider.blockSignals(True)
+            slider.setValue(int(round(float(state.get(name, 0.0)) * 100)))
+            slider.blockSignals(False)
+            self.effect_values[name].setText(f"{slider.value()}%")
+        filter_index = self.filter_box.findData(settings.get("effect_filter"))
+        self.filter_box.setCurrentIndex(filter_index if filter_index >= 0 else 0)
+        self.cutoff.blockSignals(True)
+        self.cutoff.setValue(int(float(settings.get("effect_cutoff") or 2400)))
+        self.cutoff.blockSignals(False)
+        self.cutoff_value.setText(f"{self.cutoff.value()} Hz")
         self.boot_box.setChecked(bool(settings.get("boot_animation")))
         self.motion_box.setChecked(bool(settings.get("reduce_motion")))
         self.sharing_box.setChecked(bool(settings.get("sharing_enabled")))
@@ -278,6 +354,10 @@ class SettingsScreen(QWidget):
         settings.set("engine_voice", self.voice_box.currentData())
         settings.set("soundfont", self.font_field.text().strip())
         settings.set("soundfont_preset", int(self.instrument_box.currentData() or 0))
+        settings.set("effects", self._effect_state())
+        settings.set("effect_order", list(EFFECTS))
+        settings.set("effect_filter", str(self.filter_box.currentData()))
+        settings.set("effect_cutoff", float(self.cutoff.value()))
         settings.set("theme", self.theme_box.currentData())
         settings.set("boot_animation", self.boot_box.isChecked())
         settings.set("reduce_motion", self.motion_box.isChecked())
@@ -287,6 +367,12 @@ class SettingsScreen(QWidget):
         settings.set("sharing_enabled", self.sharing_box.isChecked())
         settings.save()
         self.context.engine.set_master_volume(float(settings.get("master_volume")))
+        self.context.engine.configure_effects(
+            settings.get("effects"),
+            settings.get("effect_order"),
+            str(settings.get("effect_filter")),
+            float(settings.get("effect_cutoff")),
+        )
         self.theme_changed.emit(str(settings.get("theme")))
         self.context.configure_sharing(str(settings.get("sharing_url") or ""), str(settings.get("sharing_token") or ""))
         if settings.get("sharing_enabled") and settings.get("sharing_url"):
@@ -300,8 +386,15 @@ class SettingsScreen(QWidget):
             return
         self.context.settings.reset()
         self.context.settings.save()
-        self.context.engine.set_master_volume(float(self.context.settings.get("master_volume")))
-        self.theme_changed.emit(str(self.context.settings.get("theme")))
+        settings = self.context.settings
+        self.context.engine.set_master_volume(float(settings.get("master_volume")))
+        self.context.engine.configure_effects(
+            settings.get("effects"),
+            settings.get("effect_order"),
+            str(settings.get("effect_filter")),
+            float(settings.get("effect_cutoff")),
+        )
+        self.theme_changed.emit(str(settings.get("theme")))
         self.refresh()
         self.settings_saved.emit()
         self.message.emit("Settings reset to defaults.")

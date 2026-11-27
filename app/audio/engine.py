@@ -8,6 +8,7 @@ import numpy as np
 
 from app.audio import soundfont, synth
 from app.audio.decoder import AudioDecodeError, decode_audio
+from app.audio.effects import Chain
 from app.config import AUDIO_BLOCK_SIZE, DEFAULT_SAMPLE_RATE
 
 CACHE_LIMIT = 48
@@ -55,6 +56,7 @@ class AudioEngine:
         self._voices: dict[str, Voice] = {}
         self._cache: dict[str, np.ndarray] = {}
         self._synth_cache: dict[tuple[object, ...], np.ndarray] = {}
+        self._effects = Chain(self.sample_rate)
         self._stream = None
         self._backend = None
         self.available = False
@@ -79,6 +81,21 @@ class AudioEngine:
     def looping_keys(self) -> set[str]:
         with self._lock:
             return {key for key, voice in self._voices.items() if voice.loop}
+
+    def configure_effects(
+        self,
+        state: dict | None = None,
+        order: list | tuple | None = None,
+        kind: str = "off",
+        cutoff: float = 2400.0,
+    ) -> None:
+        chain = Chain(self.sample_rate)
+        chain.configure(state, order, kind, cutoff)
+        self._effects = chain
+
+    @property
+    def effects(self) -> Chain:
+        return self._effects
 
     def set_master_volume(self, value: float) -> None:
         try:
@@ -242,7 +259,8 @@ class AudioEngine:
             voices = list(self._voices.values())
             master = self._master
             if not voices:
-                return output
+                tail = self._effects.process(output)
+                return np.clip(tail, -1.0, 1.0).astype(np.float32)
             finished: list[str] = []
             for voice in voices:
                 total = voice.data.shape[0]
@@ -268,6 +286,7 @@ class AudioEngine:
                     finished.append(voice.key)
             for key in finished:
                 self._voices.pop(key, None)
+        output = self._effects.process(output)
         np.clip(output, -1.0, 1.0, out=output)
         return output
 

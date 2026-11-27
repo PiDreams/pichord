@@ -28,6 +28,12 @@ def build_context() -> AppContext:
 
     settings = Settings.load(paths.settings)
     engine = AudioEngine(master_volume=float(settings.get("master_volume")))
+    engine.configure_effects(
+        settings.get("effects"),
+        settings.get("effect_order"),
+        str(settings.get("effect_filter")),
+        float(settings.get("effect_cutoff")),
+    )
     if engine.start():
         logger.info("Audio output ready at %s Hz on %s", engine.sample_rate, engine.device_name)
     else:

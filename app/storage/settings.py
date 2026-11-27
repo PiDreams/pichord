@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.audio import soundfont
+from app.audio.effects import DEFAULT_CUTOFF, DEFAULT_STATE, EFFECTS, FILTER_KINDS
 from app.audio.synth import VOICES as SYNTH_VOICES
 from app.input.hotkeys import clean_map
 from app.sharing.urls import normalise_service_url
@@ -22,6 +23,10 @@ DEFAULTS: dict[str, Any] = {
     "engine_voice": "samples",
     "soundfont": "",
     "soundfont_preset": 0,
+    "effects": dict(DEFAULT_STATE),
+    "effect_order": list(EFFECTS),
+    "effect_filter": "off",
+    "effect_cutoff": DEFAULT_CUTOFF,
     "theme": "mocha",
     "boot_animation": True,
     "reduce_motion": False,
@@ -75,6 +80,43 @@ def _as_text(value: Any, default: str = "") -> str:
     return default
 
 
+def _as_effects(value: Any) -> dict[str, float]:
+    state = dict(DEFAULT_STATE)
+    if not isinstance(value, dict):
+        return state
+    for name in EFFECTS:
+        number = value.get(name)
+        if isinstance(number, bool) or not isinstance(number, (int, float)):
+            continue
+        try:
+            state[name] = max(0.0, min(1.0, float(number)))
+        except (TypeError, ValueError):
+            continue
+    return state
+
+
+def _as_order(value: Any) -> list[str]:
+    chosen: list[str] = []
+    if isinstance(value, (list, tuple)):
+        for name in value:
+            if isinstance(name, str) and name in EFFECTS and name not in chosen:
+                chosen.append(name)
+    for name in EFFECTS:
+        if name not in chosen:
+            chosen.append(name)
+    return chosen
+
+
+def _as_cutoff(value: Any) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_CUTOFF
+    if number != number:
+        return DEFAULT_CUTOFF
+    return max(120.0, min(12000.0, number))
+
+
 def _as_url(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         return ""
@@ -114,6 +156,10 @@ class Settings:
             "engine_voice": _as_choice(values.get("engine_voice"), ENGINE_VOICES, "samples"),
             "soundfont": _as_text(values.get("soundfont")),
             "soundfont_preset": _as_index(values.get("soundfont_preset"), INSTRUMENTS),
+            "effects": _as_effects(values.get("effects")),
+            "effect_order": _as_order(values.get("effect_order")),
+            "effect_filter": _as_choice(values.get("effect_filter"), FILTER_KINDS, "off"),
+            "effect_cutoff": _as_cutoff(values.get("effect_cutoff")),
             "theme": _as_choice(values.get("theme"), THEMES, "mocha"),
             "boot_animation": _as_bool(values.get("boot_animation"), True),
             "reduce_motion": _as_bool(values.get("reduce_motion"), False),

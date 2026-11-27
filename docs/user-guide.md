@@ -28,6 +28,12 @@ Settings has a Sound engine choice. On Sample pads, the default, each pad plays 
 
 Synth voices follow the pad layout, overlap, and loop exactly like samples, and the Sound tab shows which engine is running. Changing back to Sample pads brings your assignments back untouched; nothing is deleted either way.
 
+## Effects
+
+Settings has an Effects panel that runs after the pads and before the speakers, in this order: drive, filter, chorus, tremolo, delay, reverb. Each effect has an amount from 0 to 100%, and the filter also has a type (off, low-pass or high-pass) and a cutoff from 120 Hz to 12 kHz. Moving a slider changes the sound straight away; Save settings keeps it.
+
+The effects run on the whole output, so loops and live pads go through the same chain, and a reverb or delay tail keeps ringing after a sound stops.
+
 ## Assigning a sound to a pad
 
 The fastest way is on the home screen: select a pad, open the Sound tab, press Change sound, and pick from the list. Search narrows it, Clear pad leaves the pad silent, and Escape cancels. The choice is saved immediately.
