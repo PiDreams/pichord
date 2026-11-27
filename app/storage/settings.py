@@ -5,16 +5,23 @@ import os
 from pathlib import Path
 from typing import Any
 
+from app.audio import soundfont
+from app.audio.synth import VOICES as SYNTH_VOICES
 from app.input.hotkeys import clean_map
 from app.sharing.urls import normalise_service_url
 
 SETTINGS_VERSION = 1
 THEMES = ("mocha", "mist", "midnight")
 SORT_FIELDS = ("name", "date", "size", "duration")
+ENGINE_VOICES = ("samples", "SoundFont", *SYNTH_VOICES)
+INSTRUMENTS = len(soundfont.INSTRUMENTS)
 
 DEFAULTS: dict[str, Any] = {
     "version": SETTINGS_VERSION,
     "master_volume": 0.8,
+    "engine_voice": "samples",
+    "soundfont": "",
+    "soundfont_preset": 0,
     "theme": "mocha",
     "boot_animation": True,
     "reduce_motion": False,
@@ -52,6 +59,14 @@ def _as_volume(value: Any, default: float) -> float:
 
 def _as_choice(value: Any, choices: tuple[str, ...], default: str) -> str:
     return value if isinstance(value, str) and value in choices else default
+
+
+def _as_index(value: Any, count: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return number if 0 <= number < count else 0
 
 
 def _as_text(value: Any, default: str = "") -> str:
@@ -96,6 +111,9 @@ class Settings:
         return {
             "version": SETTINGS_VERSION,
             "master_volume": _as_volume(values.get("master_volume"), 0.8),
+            "engine_voice": _as_choice(values.get("engine_voice"), ENGINE_VOICES, "samples"),
+            "soundfont": _as_text(values.get("soundfont")),
+            "soundfont_preset": _as_index(values.get("soundfont_preset"), INSTRUMENTS),
             "theme": _as_choice(values.get("theme"), THEMES, "mocha"),
             "boot_animation": _as_bool(values.get("boot_animation"), True),
             "reduce_motion": _as_bool(values.get("reduce_motion"), False),

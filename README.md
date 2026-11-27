@@ -1,14 +1,20 @@
 # PiChord
 
-PiChord is a handheld sample instrument for the Raspberry Pi 5, built by PiDream Studios. It runs a touchscreen interface with 16 playable pads, plays WAV and MP3 samples, keeps a sample library on the device, and works without a network connection.
+PiChord is a handheld sample instrument for the Raspberry Pi 5, built by PiDream Studios. It runs a portrait touchscreen display and eight pads — two long keys, then three and three — playing WAV and MP3 samples, keeps a sample library on the device, and works without a network connection.
 
 This repository contains the software for the Standard model. The Mini, Pro and Studio models are planned and reuse this codebase.
 
 ## What works today
 
 - Application window with touch-friendly navigation
-- 16 pads mapped to samples, saved between launches
-- WAV and MP3 playback with overlap, master volume and preview
+- 8 pads played by the handheld buttons, laid out 2 long keys over 3 and 3, mapped to samples and saved between launches
+- Display for sound selection and looping only, so playing never waits on the screen
+- HiChord-style home screen, used here as design inspiration: OLED-style chord readout, loop tracks with pages, and Loops, Key and Sound tabs over ivory keys
+- 8 bundled starter sounds that fill the pads on first launch
+- Built-in synth engine: eight voices from Saw and Sine to FM piano, Tape keys and Glass pluck, playable without any samples
+- FluidSynth SoundFont engine with 14 instruments, from grand piano and tine keys to strings, flute and warm pad
+- WAV and MP3 playback with overlap, per-pad looping, master volume and preview
+- Chord display that names the notes sounding on the pads
 - Sample import, rename, delete, move and folder organisation
 - Search, sorting and metadata (length, rate, channels, size)
 - 100 MB limit per imported file, enforced before a copy is made
@@ -31,7 +37,25 @@ Sharing needs a service. The client and API contract are in place, the service i
 - Raspberry Pi OS 64-bit on the handheld itself; a desktop OS is enough for testing
 - FFmpeg only if the installed libsndfile cannot decode a particular MP3
 
-The runtime dependencies are PySide6, numpy, sounddevice, soundfile and httpx. They are installed from `requirements.txt`.
+The runtime dependencies are PySide6, numpy, sounddevice, soundfile, httpx and pyfluidsynth. They are installed from `requirements.txt`.
+
+### SoundFonts (FluidSynth)
+
+pyfluidsynth is a binding; FluidSynth itself is a native library, and it also needs an `.sf2` bank. PiChord starts and plays without either, and reports what is missing in Settings, so this step is optional.
+
+Linux and Raspberry Pi:
+
+```
+sudo apt install -y fluidsynth libfluidsynth3 fluid-soundfont-gm
+```
+
+The bank lands in `/usr/share/sounds/sf2/FluidR3_GM.sf2`, which PiChord finds on its own.
+
+Windows: unpack the FluidSynth release for Windows into `vendor/fluidsynth/`; PiChord adds that folder to the DLL search path itself. Anywhere on the Windows `PATH` works too.
+
+Banks are found in `assets/soundfonts/`, `~/PiChord/soundfonts/`, or the path typed in Settings. A full General MIDI bank like FluidR3_GM keeps the whole file in memory, so on a Pi with 1 GB or less prefer a small bank.
+
+Either way, choose **FluidSynth SoundFont** under Settings → Sound engine, pick an instrument, and the pads play that bank instead of samples. The bank is loaded once and stays resident, so the first note costs a fraction of a second and later notes a few milliseconds.
 
 ### Windows
 
@@ -112,10 +136,11 @@ Fix the audio device with `raspi-config` or `alsamixer` if the speaker test is s
 ### Check the install
 
 1. Start the app. The home screen shows `Audio ready` and the sample rate next to it.
-2. Import a WAV or MP3 in Library, select it, and choose Preview. You should hear it.
-3. Assign it to a pad, play it, then restart the app and confirm the pad still plays.
-4. Open Settings and confirm the storage line shows the data folder and free space.
-5. Exit normally. `~/PiChord/logs/` should contain `pichord.log` and a diagnostics report.
+2. Play a pad with the keyboard stand-in (`1` to `8`). The starter sounds are already on the 8 pads, and the chord readout names the notes.
+3. Select a pad on the home screen and press Loop to hear it repeat, then Stop all.
+4. Import a WAV or MP3 in Library, select it, choose Preview, then Assign to pad. You should hear it, and the pad still plays after a restart.
+5. Open Settings and confirm the storage line shows the data folder and free space.
+6. Exit normally. `~/PiChord/logs/` should contain `pichord.log` and a diagnostics report.
 
 Run the automated checks at any time:
 
@@ -189,7 +214,7 @@ app/            application code
   storage/      SQLite and settings
   sharing/      queue, client and sync worker
   system/       logging and diagnostics
-assets/         logos
+assets/         logos and the bundled starter sounds
 docs/           setup, architecture, decisions, guides and API notes
 scripts/        development and release scripts
 tests/          automated tests

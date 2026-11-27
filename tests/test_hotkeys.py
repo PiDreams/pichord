@@ -11,22 +11,22 @@ def test_default_bindings_cover_every_pad() -> None:
 def test_saved_key_replaces_the_default() -> None:
     mapping = bindings({"C3": "a"})
     assert mapping["C3"] == "a"
-    assert mapping["C#3"] == "2"
+    assert mapping["E3"] == "3"
 
 
 def test_cleared_key_leaves_the_pad_unbound() -> None:
     mapping = bindings({"C3": ""})
     assert "C3" not in mapping
-    assert mapping["C#3"] == "2"
+    assert mapping["E3"] == "3"
 
 
 def test_saved_map_ignores_unknown_pads_and_bad_keys() -> None:
-    cleaned = clean_map({"C3": "a", "C#3": "ab", "D3": 4, "nonsense": "x"})
-    assert cleaned == {"C3": "a", "C#3": "", "D3": ""}
+    cleaned = clean_map({"C3": "a", "E3": "ab", "D3": 4, "nonsense": "x"})
+    assert cleaned == {"C3": "a", "E3": "", "D3": ""}
 
 
 def test_saved_map_keeps_the_first_pad_for_a_reused_key() -> None:
-    cleaned = clean_map({"C3": "a", "C#3": "a"})
+    cleaned = clean_map({"C3": "a", "E3": "a"})
     assert cleaned == {"C3": "a"}
 
 

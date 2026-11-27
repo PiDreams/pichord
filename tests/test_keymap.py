@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.input.keymap import PAD_IDS, KeyMap
+from app.input.keymap import PAD_IDS, PAD_ROWS, KeyMap
 from app.library.validation import ValidationError
 from app.storage.database import Database
 
@@ -24,9 +24,12 @@ def samples(database: Database) -> Database:
     return database
 
 
-def test_layout_has_sixteen_keys() -> None:
-    assert len(PAD_IDS) == 16
-    assert len(set(PAD_IDS)) == 16
+def test_layout_has_eight_keys() -> None:
+    assert len(PAD_IDS) == 8
+    assert len(set(PAD_IDS)) == 8
+    assert PAD_ROWS[0] == ("C3", "D3")
+    assert len(PAD_ROWS[1]) == 3
+    assert len(PAD_ROWS[2]) == 3
 
 
 def test_assign_and_reload(samples: Database) -> None:

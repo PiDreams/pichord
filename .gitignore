@@ -26,4 +26,7 @@ settings.json
 *.mp3
 *.flac
 *.ogg
+!assets/sounds/*.wav
 !tests/fixtures/**
+assets/soundfonts/*.sf2
+vendor/

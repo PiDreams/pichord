@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -31,11 +31,11 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self.context = context
         self.setWindowTitle("PiChord")
-        self.resize(1120, 740)
-        self.setMinimumSize(880, 620)
+        self.resize(760, 1120)
+        self.setMinimumSize(620, 820)
 
         central = QWidget()
-        layout = QHBoxLayout(central)
+        layout = QVBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self._build_nav())
@@ -69,13 +69,18 @@ class MainWindow(QMainWindow):
     def _build_nav(self) -> QFrame:
         panel = QFrame()
         panel.setObjectName("NavPanel")
-        panel.setFixedWidth(176)
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(16, 22, 16, 18)
-        layout.setSpacing(8)
-        layout.addWidget(label("PiChord", "Title"))
-        layout.addWidget(label("PiDream Studios", "Subtle"))
-        layout.addSpacing(18)
+        layout.setContentsMargins(18, 14, 18, 12)
+        layout.setSpacing(10)
+        brand = QHBoxLayout()
+        brand.setSpacing(10)
+        brand.addWidget(label("PiChord", "Title"), alignment=Qt.AlignBottom)
+        brand.addWidget(label("PiDream Studios", "Subtle"), alignment=Qt.AlignBottom)
+        brand.addStretch(1)
+        brand.addWidget(label(f"v{VERSION}", "Subtle"), alignment=Qt.AlignBottom)
+        layout.addLayout(brand)
+        nav_row = QHBoxLayout()
+        nav_row.setSpacing(8)
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
         entries = (
@@ -89,18 +94,17 @@ class MainWindow(QMainWindow):
             nav = NavButton(title)
             nav.clicked.connect(lambda checked=False, name=key: self.open_screen(name))
             self.nav_group.addButton(nav, index)
-            layout.addWidget(nav)
+            nav_row.addWidget(nav, 1)
             if index == 0:
                 nav.setChecked(True)
-        layout.addStretch(1)
-        layout.addWidget(label(f"v{VERSION}", "Subtle"))
+        layout.addLayout(nav_row)
         return panel
 
     def _wire(self) -> None:
         self.keyboard.pad_pressed.connect(self.home.trigger_pad)
         self.keyboard.stop_requested.connect(self.home.stop_all)
         self.home.message.connect(self._show_message)
-        self.home.navigate_requested.connect(self.open_screen)
+        self.home.keyboard_changed.connect(self._reload_keyboard)
         self.library.message.connect(self._show_message)
         self.library.changed.connect(self._on_library_changed)
         self.files.message.connect(self._show_message)

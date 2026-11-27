@@ -2,13 +2,37 @@
 
 ## First start
 
-Touch the boot screen to skip the animation when you do not want to wait. The app opens on the home screen with 16 empty pads. Nothing plays until a sample is imported and assigned.
+Touch the boot screen to skip the animation when you do not want to wait. The app opens on the home screen with a starter sound on each of the 8 pads, so it plays straight away. On the very first launch PiChord copies the bundled sounds into a Starter sounds folder in the library and puts them on the pads.
 
 ## Importing samples
 
 Open Library and choose Import samples. WAV and MP3 files are accepted up to 100 MB each. The file is copied into the PiChord data folder; the original stays where it was. If a file is rejected, the message names the reason: wrong format, empty file, too large, or already imported.
 
+## Starter sounds
+
+PiChord ships with 8 plucked tones, one for each pad, in the Starter sounds folder of the library. They install themselves when the pads and the library are still empty. Library has a Starter sounds button that fills in any pad that has no sound without touching the pads you have already assigned, so it is safe to run again after clearing a pad.
+
+They are ordinary samples: preview, rename, move or delete them like anything else you import.
+
+## Looping
+
+Select a pad on the home screen and press Loop on the Loops tab. The pad repeats its sound until you press Loop again or Stop all. A looping pad is marked with `↻`, has a green outline, and keeps its place in the chord readout, so you can hold a bass note or a pad chord under what you play with the buttons.
+
+Loops appear as track rows, two to a page, with the page marker changing shape as you go: `●` for the first page, `■` for the second, `▲` for the third. `◀` and `▶` move between pages. A row reads PLAYING with the pad and its sound while that pad is looping, and `—` with empty when it is not, so the Loops tab doubles as the mixer view. Several pads can loop at once, and each Loop press applies to the pad you have selected.
+
+## Sound engines
+
+Settings has a Sound engine choice. On Sample pads, the default, each pad plays the sample assigned to it. The other choices play the pads from a built-in synth instead, so no sample files are needed: Saw, Sine, Analog pad, FM piano, Tape keys, FM bell, Glass pluck and Strings, generated at each pad's note when you press it.
+
+**FluidSynth SoundFont** plays the pads through a General MIDI bank instead. It needs the FluidSynth library on the machine and an `.sf2` file; the SoundFont row in Settings names the file in use, or says what is missing. Put a bank in `assets/soundfonts/`, type its path in Settings, or install the system one with `apt install fluidsynth fluid-soundfont-gm` on the Pi. The Instrument menu then offers grand piano, warm electric piano, tine keys, vibes, drawbar organ, church organ, nylon guitar, synth bass, strings, choir, brass, flute, saw lead and warm pad.
+
+Synth voices follow the pad layout, overlap, and loop exactly like samples, and the Sound tab shows which engine is running. Changing back to Sample pads brings your assignments back untouched; nothing is deleted either way.
+
 ## Assigning a sound to a pad
+
+The fastest way is on the home screen: select a pad, open the Sound tab, press Change sound, and pick from the list. Search narrows it, Clear pad leaves the pad silent, and Escape cancels. The choice is saved immediately.
+
+From the library instead:
 
 1. Select the sample in the library.
 2. Choose Assign to pad.
@@ -18,11 +42,19 @@ A sample can sit on one pad by default. Assigning the same sample to a second pa
 
 ## Playing
 
-Touch a pad on the home screen. Sounds can overlap; the label under the pads shows the last one you triggered. Stop all silences everything. The volume slider on the home screen is the master volume and is saved with the other settings.
+The buttons on the handheld play the pads. The screen is not a keyboard: touching a pad on it only selects that pad, so the display can be used for sound selection and looping while both hands stay on the buttons. Sounds can overlap, and the label in the footer shows the last one played. Stop all silences everything, including loops. The volume slider on the home screen is the master volume and is saved with the other settings.
 
-A computer keyboard plays the pads too: `1` to `8` are the top row, `Q` to `I` are the bottom row, and `Esc` stops every sound. These keys work on any screen, so the instrument keeps playing while you browse the library or change settings. They are ignored while you are typing in a search or rename field, and no sound is triggered by key repeat when a key is held down.
+The home screen follows the HiChord screen layout: a chord readout on top, then three menu tabs, then the pad strip. The readout names what is sounding, such as `C`, `Am`, `C7` or `C/G` for an inversion, and lists the pads underneath. It is an LCD-style display, not a control.
 
-The keys can be changed in Settings. Click a pad, press the key you want, then save. If the key already plays another pad, the two pads swap; Backspace clears a key so the pad has none, and Restore default keys puts the original layout back.
+The three tabs are Loops, Key and Sound. They change what the panel under the chord readout shows, the way the menu buttons do on a HiChord, and they never stop the sound. Press Esc or Stop all whenever you want silence.
+
+The pads are a C major run: C3 and D3 on the two long keys, E3, F3 and G3 on the middle row, A3, B3 and C4 on the bottom row. The same layout is used for the key map in Settings.
+
+On a computer, the keyboard stands in for the buttons: `1` and `2` are the long keys, `3` to `5` the middle row, `6` to `8` the bottom row, and `Esc` stops every sound. These keys work on any screen, so the instrument keeps playing while you browse the library or change settings. They are ignored while you are typing in a search or rename field, and no sound is triggered by key repeat when a key is held down.
+
+The keys can be changed on the Key tab of the home screen: select a pad, press Set key, then press the key you want. Settings has the same map for the whole board.
+
+In Settings, click a pad, press the key you want, then save. If the key already plays another pad, the two pads swap; Backspace clears a key so the pad has none, and Restore default keys puts the original layout back.
 
 ## Managing the library
 

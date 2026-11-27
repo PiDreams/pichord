@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from app.audio import soundfont, synth
 from app.audio.decoder import AudioDecodeError, decode_audio
 from app.config import AUDIO_BLOCK_SIZE, DEFAULT_SAMPLE_RATE
 
@@ -24,6 +25,7 @@ class Voice:
     data: np.ndarray
     position: int
     volume: float
+    loop: bool = False
 
 
 def resample(data: np.ndarray, source_rate: int, target_rate: int) -> np.ndarray:
@@ -52,6 +54,7 @@ class AudioEngine:
         self._lock = threading.RLock()
         self._voices: dict[str, Voice] = {}
         self._cache: dict[str, np.ndarray] = {}
+        self._synth_cache: dict[tuple[object, ...], np.ndarray] = {}
         self._stream = None
         self._backend = None
         self.available = False
@@ -71,6 +74,11 @@ class AudioEngine:
     def voice_count(self) -> int:
         with self._lock:
             return len(self._voices)
+
+    @property
+    def looping_keys(self) -> set[str]:
+        with self._lock:
+            return {key for key, voice in self._voices.items() if voice.loop}
 
     def set_master_volume(self, value: float) -> None:
         try:
@@ -151,22 +159,74 @@ class AudioEngine:
     def clear_cache(self) -> None:
         with self._lock:
             self._cache.clear()
+            self._synth_cache.clear()
 
-    def trigger(self, key: str, path: Path, volume: float = 1.0) -> None:
+    def trigger(self, key: str, path: Path, volume: float = 1.0, loop: bool = False) -> None:
         if not self.available:
             raise AudioError(self.last_error or "Audio output is not available.")
         data = self.load(path)
-        self.start_voice(key, data, volume)
+        self.start_voice(key, data, volume, loop)
 
-    def start_voice(self, key: str, data: np.ndarray, volume: float = 1.0) -> None:
+    def render_note(self, voice: str, midi: int, preset: int = 0, soundfont_path: str = "") -> np.ndarray:
+        name = str(voice)
+        cache_key: tuple[object, ...]
+        if name == "SoundFont":
+            cache_key = (name, int(midi), self.sample_rate, int(preset), str(soundfont_path))
+        else:
+            cache_key = (name, int(midi), self.sample_rate)
+        with self._lock:
+            cached = self._synth_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        if name == "SoundFont":
+            rendered = soundfont.render(int(preset), int(midi), self.sample_rate, str(soundfont_path))
+            if rendered is None:
+                raise AudioError(soundfont.status(str(soundfont_path))[1])
+        else:
+            rendered = synth.render(name, int(midi), self.sample_rate)
+        with self._lock:
+            if len(self._synth_cache) >= CACHE_LIMIT:
+                self._synth_cache.pop(next(iter(self._synth_cache)))
+            self._synth_cache[cache_key] = rendered
+        return rendered
+
+    def play_note(
+        self,
+        key: str,
+        voice: str,
+        midi: int,
+        volume: float = 1.0,
+        loop: bool = False,
+        preset: int = 0,
+        soundfont_path: str = "",
+    ) -> None:
+        if not self.available:
+            raise AudioError(self.last_error or "Audio output is not available.")
+        data = self.render_note(voice, midi, preset, soundfont_path)
+        self.start_voice(key, data, volume, loop)
+
+    def start_voice(
+        self,
+        key: str,
+        data: np.ndarray,
+        volume: float = 1.0,
+        loop: bool = False,
+    ) -> None:
         voice = Voice(
             key=str(key),
             data=np.array(data, dtype=np.float32, copy=True),
             position=0,
             volume=max(0.0, min(1.0, float(volume))),
+            loop=bool(loop),
         )
         with self._lock:
             self._voices[str(key)] = voice
+
+    def set_loop(self, key: str, enabled: bool) -> None:
+        with self._lock:
+            voice = self._voices.get(str(key))
+            if voice is not None:
+                voice.loop = bool(enabled)
 
     def stop(self, key: str) -> None:
         with self._lock:
@@ -185,15 +245,26 @@ class AudioEngine:
                 return output
             finished: list[str] = []
             for voice in voices:
-                remaining = voice.data.shape[0] - voice.position
-                if remaining <= 0:
+                total = voice.data.shape[0]
+                if total == 0:
                     finished.append(voice.key)
                     continue
-                count = min(frames, remaining)
-                segment = voice.data[voice.position : voice.position + count]
-                output[:count] += segment * (voice.volume * master)
-                voice.position += count
-                if voice.position >= voice.data.shape[0]:
+                gain = voice.volume * master
+                written = 0
+                while written < frames:
+                    remaining = total - voice.position
+                    count = min(frames - written, remaining)
+                    if count <= 0:
+                        if not voice.loop:
+                            break
+                        voice.position = 0
+                        continue
+                    output[written : written + count] += (
+                        voice.data[voice.position : voice.position + count] * gain
+                    )
+                    voice.position += count
+                    written += count
+                if voice.position >= total and not voice.loop:
                     finished.append(voice.key)
             for key in finished:
                 self._voices.pop(key, None)

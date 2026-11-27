@@ -8,11 +8,15 @@ from PySide6.QtWidgets import (
     QFrame,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from app.library.models import Sample
 
 
 def truncate(text: str, limit: int = 18) -> str:
@@ -114,6 +118,61 @@ class KeyChoiceDialog(QDialog):
 
     def key_id(self) -> str:
         return str(self.choices.currentData())
+
+
+class SoundPickerDialog(QDialog):
+    def __init__(
+        self,
+        pad_id: str,
+        samples: list[Sample],
+        current: str | None = None,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle(f"Sound for {pad_id}")
+        self.setMinimumSize(440, 460)
+        self._cleared = False
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+        layout.addWidget(label(pad_id, "Section"))
+        layout.addWidget(label("Choose the sound this pad plays.", "Subtle"))
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search sounds")
+        self.search.textChanged.connect(self._filter)
+        layout.addWidget(self.search)
+        self.list = QListWidget()
+        self.list.itemDoubleClicked.connect(lambda _: self.accept())
+        layout.addWidget(self.list, 1)
+        for sample in samples:
+            item = QListWidgetItem(sample.name)
+            item.setData(Qt.UserRole, sample.id)
+            self.list.addItem(item)
+            if sample.id == current:
+                self.list.setCurrentItem(item)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        clear = buttons.addButton("Clear pad", QDialogButtonBox.ActionRole)
+        clear.clicked.connect(self._clear)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _filter(self, text: str) -> None:
+        term = text.strip().lower()
+        for index in range(self.list.count()):
+            item = self.list.item(index)
+            item.setHidden(bool(term) and term not in item.text().lower())
+
+    def _clear(self) -> None:
+        self._cleared = True
+        self.accept()
+
+    def sample_id(self) -> str | None:
+        if self._cleared:
+            return None
+        item = self.list.currentItem()
+        if item is None:
+            return None
+        return str(item.data(Qt.UserRole))
 
 
 class KeyCaptureDialog(QDialog):

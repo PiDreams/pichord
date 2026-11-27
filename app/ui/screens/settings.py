@@ -16,14 +16,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.audio import soundfont
 from app.config import ORG_NAME, VERSION
 from app.context import AppContext
 from app.formatting import format_size
 from app.input.hotkeys import bindings as keyboard_bindings
-from app.input.keymap import PAD_IDS, PAD_KEYS
+from app.input.keymap import PAD_KEYS, PAD_ROWS
 from app.sharing.client import SharingClient, SharingError
 from app.sharing.urls import normalise_service_url
-from app.storage.settings import THEMES
+from app.storage.settings import ENGINE_VOICES, THEMES
 from app.ui.widgets import KeyCaptureDialog, Panel, ScreenHeader, button, confirm, info, label, warn
 
 THEME_LABELS = {"mocha": "Mocha", "mist": "Mist blue", "midnight": "Midnight"}
@@ -63,6 +64,34 @@ class SettingsScreen(QWidget):
         self.volume_value = label("80%", "Value")
         volume_row.addWidget(self.volume_value)
         sound_layout.addLayout(volume_row)
+        voice_row = QHBoxLayout()
+        voice_row.addWidget(label("Sound engine", "Subtle"))
+        self.voice_box = QComboBox()
+        titles = {
+            "samples": "Sample pads",
+            "SoundFont": "FluidSynth SoundFont",
+            "FM Piano": "FM piano",
+            "FM Bell": "FM bell",
+        }
+        for name in ENGINE_VOICES:
+            self.voice_box.addItem(titles.get(name, name), name)
+        voice_row.addWidget(self.voice_box, 1)
+        sound_layout.addLayout(voice_row)
+        font_row = QHBoxLayout()
+        font_row.addWidget(label("SoundFont", "Subtle"))
+        self.font_field = QLineEdit()
+        self.font_field.setPlaceholderText("Path to an .sf2 file, empty for assets/soundfonts")
+        font_row.addWidget(self.font_field, 1)
+        sound_layout.addLayout(font_row)
+        instrument_row = QHBoxLayout()
+        instrument_row.addWidget(label("Instrument", "Subtle"))
+        self.instrument_box = QComboBox()
+        for index, (name, _program) in enumerate(soundfont.INSTRUMENTS):
+            self.instrument_box.addItem(name, index)
+        instrument_row.addWidget(self.instrument_box, 1)
+        sound_layout.addLayout(instrument_row)
+        self.font_status = label("", "Subtle")
+        sound_layout.addWidget(self.font_status)
         self.audio_info = label("", "Subtle")
         sound_layout.addWidget(self.audio_info)
         layout.addWidget(sound)
@@ -100,12 +129,14 @@ class SettingsScreen(QWidget):
         self.key_buttons: dict[str, QPushButton] = {}
         grid = QGridLayout()
         grid.setSpacing(8)
-        for index, pad_id in enumerate(PAD_IDS):
-            bind = button("")
-            bind.setObjectName("KeyBind")
-            bind.clicked.connect(lambda checked=False, identifier=pad_id: self._capture_key(identifier))
-            grid.addWidget(bind, index // 8, index % 8)
-            self.key_buttons[pad_id] = bind
+        for row_index, row in enumerate(PAD_ROWS):
+            span = 6 // len(row)
+            for column_index, pad_id in enumerate(row):
+                bind = button("")
+                bind.setObjectName("KeyBind")
+                bind.clicked.connect(lambda checked=False, identifier=pad_id: self._capture_key(identifier))
+                grid.addWidget(bind, row_index, column_index * span, 1, span)
+                self.key_buttons[pad_id] = bind
         keyboard_layout.addLayout(grid)
         restore = button("Restore default keys")
         restore.clicked.connect(self._restore_keys)
@@ -209,6 +240,14 @@ class SettingsScreen(QWidget):
         self.volume_value.setText(f"{self.volume.value()}%")
         index = self.theme_box.findData(settings.get("theme"))
         self.theme_box.setCurrentIndex(index if index >= 0 else 0)
+        voice_index = self.voice_box.findData(settings.get("engine_voice"))
+        self.voice_box.setCurrentIndex(voice_index if voice_index >= 0 else 0)
+        self.font_field.setText(str(settings.get("soundfont") or ""))
+        preset_index = self.instrument_box.findData(int(settings.get("soundfont_preset") or 0))
+        self.instrument_box.setCurrentIndex(preset_index if preset_index >= 0 else 0)
+        font_ok, font_detail = soundfont.status(self.font_field.text().strip())
+        self.font_status.setText(font_detail)
+        self.instrument_box.setEnabled(font_ok)
         self.boot_box.setChecked(bool(settings.get("boot_animation")))
         self.motion_box.setChecked(bool(settings.get("reduce_motion")))
         self.sharing_box.setChecked(bool(settings.get("sharing_enabled")))
@@ -236,6 +275,9 @@ class SettingsScreen(QWidget):
             return
         settings = self.context.settings
         settings.set("master_volume", self.volume.value() / 100.0)
+        settings.set("engine_voice", self.voice_box.currentData())
+        settings.set("soundfont", self.font_field.text().strip())
+        settings.set("soundfont_preset", int(self.instrument_box.currentData() or 0))
         settings.set("theme", self.theme_box.currentData())
         settings.set("boot_animation", self.boot_box.isChecked())
         settings.set("reduce_motion", self.motion_box.isChecked())

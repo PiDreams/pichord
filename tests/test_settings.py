@@ -16,6 +16,23 @@ def test_defaults(tmp_path: Path) -> None:
     assert settings.get("sharing_url") == ""
 
 
+def test_engine_voice_defaults_to_samples(tmp_path: Path) -> None:
+    settings = Settings.load(tmp_path / "settings.json")
+    assert settings.get("engine_voice") == "samples"
+
+
+def test_engine_voice_keeps_a_known_voice(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"engine_voice": "FM Bell"}', encoding="utf-8")
+    assert Settings.load(path).get("engine_voice") == "FM Bell"
+
+
+def test_engine_voice_rejects_unknown_values(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"engine_voice": "Trumpet"}', encoding="utf-8")
+    assert Settings.load(path).get("engine_voice") == "samples"
+
+
 def test_save_and_reload(tmp_path: Path) -> None:
     path = tmp_path / "settings.json"
     settings = Settings.load(path)
@@ -79,10 +96,10 @@ def test_unknown_key_rejected(tmp_path: Path) -> None:
 
 def test_keyboard_map_is_cleaned(tmp_path: Path) -> None:
     path = tmp_path / "settings.json"
-    data = {"keyboard_map": {"C3": "A", "C#3": 7, "D3": "shift"}}
+    data = {"keyboard_map": {"C3": "A", "E3": 7, "D3": "shift"}}
     path.write_text(json.dumps(data), encoding="utf-8")
     settings = Settings.load(path)
-    assert settings.get("keyboard_map") == {"C3": "a", "C#3": "", "D3": ""}
+    assert settings.get("keyboard_map") == {"C3": "a", "E3": "", "D3": ""}
 
 
 def test_reset(tmp_path: Path) -> None:

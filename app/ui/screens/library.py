@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QFileDialog,
+    QGridLayout,
     QHBoxLayout,
     QLineEdit,
     QTableWidget,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
 from app.audio.engine import AudioError
 from app.context import AppContext
 from app.formatting import format_duration, format_size, size_limit_label
+from app.library import starters
 from app.library.models import Sample
 from app.library.validation import ValidationError
 from app.ui.screens.details import SampleDetailsDialog
@@ -70,10 +72,10 @@ class LibraryScreen(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setColumnWidth(0, 300)
-        self.table.setColumnWidth(1, 80)
-        self.table.setColumnWidth(2, 90)
-        self.table.setColumnWidth(3, 90)
+        self.table.setColumnWidth(0, 240)
+        self.table.setColumnWidth(1, 70)
+        self.table.setColumnWidth(2, 80)
+        self.table.setColumnWidth(3, 80)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.doubleClicked.connect(lambda _: self.preview())
         layout.addWidget(self.table, 1)
@@ -81,19 +83,20 @@ class LibraryScreen(QWidget):
         self.status = label("No samples yet. Import a WAV or MP3 to get started.", "Subtle")
         layout.addWidget(self.status)
 
-        actions = QHBoxLayout()
-        for text, handler in (
+        actions = QGridLayout()
+        actions.setSpacing(8)
+        for index, (text, handler) in enumerate((
             ("Preview", self.preview),
             ("Assign to pad", self.assign),
+            ("Queue upload", self.queue_upload),
             ("Rename", self.rename),
             ("Details", self.details),
-            ("Queue upload", self.queue_upload),
             ("Delete", self.delete),
-        ):
+            ("Starter sounds", self.add_starters),
+        )):
             action = button(text, danger=(text == "Delete"))
             action.clicked.connect(handler)
-            actions.addWidget(action)
-        actions.addStretch(1)
+            actions.addWidget(action, index // 3, index % 3)
         layout.addLayout(actions)
 
     def selected(self) -> Sample | None:
@@ -203,6 +206,18 @@ class LibraryScreen(QWidget):
             warn(self, exc.message)
             return
         self.message.emit(f"{sample.name} is assigned to {dialog.key_id()}.")
+        self.changed.emit("keymap")
+
+    def add_starters(self) -> None:
+        if not starters.available():
+            self.message.emit("The starter sounds are missing from this build.")
+            return
+        added = starters.install(self.context.library, self.context.keymap)
+        self.refresh()
+        if not added:
+            self.message.emit("Every pad already has a sound.")
+            return
+        self.message.emit(f"Added {added} starter sound{'s' if added != 1 else ''} and put them on the pads.")
         self.changed.emit("keymap")
 
     def rename(self) -> None:

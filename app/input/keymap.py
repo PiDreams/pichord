@@ -7,11 +7,13 @@ from app.library.validation import ValidationError
 from app.storage.database import Database
 
 PAD_ROWS = (
-    ("C3", "C#3", "D3", "D#3", "E3", "F3", "F#3", "G3"),
-    ("G#3", "A3", "A#3", "B3", "C4", "C#4", "D4", "D#4"),
+    ("C3", "D3"),
+    ("E3", "F3", "G3"),
+    ("A3", "B3", "C4"),
 )
 PAD_IDS = tuple(label for row in PAD_ROWS for label in row)
-PAD_KEYS = {pad_id: key for key, pad_id in zip("12345678qwertyui", PAD_IDS, strict=True)}
+PAD_KEY_ROWS = tuple(tuple(key for key in row) for row in (("1", "2"), ("3", "4", "5"), ("6", "7", "8")))
+PAD_KEYS = {pad_id: key for row, keys in zip(PAD_ROWS, PAD_KEY_ROWS, strict=True) for pad_id, key in zip(row, keys, strict=True)}
 
 
 @dataclass(frozen=True)
@@ -86,8 +88,4 @@ class KeyMap:
         return str(row["key_id"]) if row else None
 
     def assigned_count(self) -> int:
-        with self.database.session() as connection:
-            row = connection.execute(
-                "SELECT COUNT(*) AS total FROM key_mappings WHERE sample_id IS NOT NULL"
-            ).fetchone()
-        return int(row["total"])
+        return sum(1 for assignment in self.load().values() if assignment.sample_id)

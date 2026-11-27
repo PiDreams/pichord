@@ -17,7 +17,7 @@ from app.sharing.queue import UploadQueue
 from app.storage.database import Database
 from app.storage.settings import Settings
 from app.ui.app_window import MainWindow
-from app.ui.widgets import KeyCaptureDialog
+from app.ui.widgets import KeyCaptureDialog, SoundPickerDialog
 from tests.conftest import write_wav
 
 
@@ -50,13 +50,13 @@ def test_window_builds_every_screen(application, context: AppContext) -> None:
         window.open_screen(name)
         window.screens[name].refresh()
     assert window.stack.count() == 5
-    assert len(window.home.pads) == 16
+    assert len(window.home.pads) == 8
     window.close()
 
 
 def test_keyboard_covers_the_whole_layout() -> None:
     assert set(PAD_KEYS) == set(PAD_IDS)
-    assert set(PAD_KEYS.values()) == set("12345678qwertyui")
+    assert set(PAD_KEYS.values()) == set("12345678")
 
 
 def test_keyboard_press_reaches_pad(application, context: AppContext) -> None:
@@ -76,9 +76,9 @@ def test_keyboard_plays_with_focus_on_another_widget(application, context: AppCo
     messages: list[str] = []
     window.home.message.connect(messages.append)
     window.home.volume.setFocus()
-    QTest.keyClick(window.home.volume, Qt.Key_Q)
+    QTest.keyClick(window.home.volume, Qt.Key_5)
     assert messages
-    assert "G#3 has no sound" in messages[-1]
+    assert "G3 has no sound" in messages[-1]
     window.close()
 
 
@@ -114,7 +114,7 @@ def test_custom_key_mapping_reaches_the_pad(application, context: AppContext) ->
 def test_settings_lists_a_key_for_every_pad(application, context: AppContext) -> None:
     window = MainWindow(context)
     assert window.settings.key_buttons["C3"].text() == "C3\n1"
-    assert window.settings.key_buttons["D#4"].text() == "D#4\nI"
+    assert window.settings.key_buttons["C4"].text() == "C4\n8"
     window.close()
 
 
@@ -144,14 +144,147 @@ def test_escape_stops_every_sound(application, context: AppContext) -> None:
     window.close()
 
 
-def test_clicking_pad_without_assignment_reports(application, context: AppContext) -> None:
+def test_clicking_a_pad_selects_it_without_playing(
+    application, context: AppContext, tmp_path: Path
+) -> None:
+    source = write_wav(tmp_path / "source" / "pad.wav")
+    sample = context.library.import_file(source)
+    context.keymap.assign("C3", sample.id)
+    context.engine.available = True
     window = MainWindow(context)
     messages: list[str] = []
     window.home.message.connect(messages.append)
     window.home.pads["C3"].click()
-    assert messages
-    assert "no sound" in messages[0]
+    assert window.home.selected == "C3"
+    assert context.engine.voice_count == 0
+    assert messages == []
+    assert window.home.selection_label.text().startswith("C3")
     window.close()
+
+
+def test_loop_button_loops_and_stops_the_selected_pad(
+    application, context: AppContext, tmp_path: Path
+) -> None:
+    source = write_wav(tmp_path / "source" / "pad.wav")
+    sample = context.library.import_file(source)
+    context.keymap.assign("C3", sample.id)
+    context.engine.available = True
+    window = MainWindow(context)
+    window.home.pads["C3"].click()
+    window.home.toggle_loop()
+    assert context.engine.looping_keys == {"C3"}
+    assert window.home.loop_button.isChecked()
+    assert window.home.pads["C3"].property("looping") is True
+    window.home.toggle_loop()
+    assert context.engine.looping_keys == set()
+    assert window.home.loop_button.isChecked() is False
+    context.engine.stop_all()
+    window.close()
+
+
+def test_synth_engine_plays_a_pad_without_a_sample(application, context: AppContext) -> None:
+    context.settings.set("engine_voice", "FM Piano")
+    context.engine.available = True
+    window = MainWindow(context)
+    window.show()
+    window.home.trigger_pad("C3")
+    assert context.engine.voice_count == 1
+    assert "FM Piano" in window.home.now_playing.text()
+    assert window.home.pads["C3"].property("assigned") is True
+    context.engine.stop_all()
+    window.close()
+
+
+def test_synth_engine_ignores_missing_samples(application, context: AppContext) -> None:
+    context.settings.set("engine_voice", "Sine")
+    context.engine.available = True
+    window = MainWindow(context)
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    window.home.select_pad("G3")
+    window.home.toggle_loop()
+    assert context.engine.looping_keys == {"G3"}
+    assert messages[-1] == "G3 is looping."
+    context.engine.stop_all()
+    window.close()
+
+
+def test_sample_engine_still_reports_missing_samples(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    window.home.trigger_pad("C3")
+    assert messages and "no sound" in messages[-1]
+    assert context.engine.voice_count == 0
+    window.close()
+
+
+def test_loop_without_a_sound_reports(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    window.home.select_pad("B3")
+    window.home.toggle_loop()
+    assert messages
+    assert "no sound" in messages[-1]
+    assert context.engine.looping_keys == set()
+    window.close()
+
+
+def test_screen_tabs_show_the_selected_page(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    window.home.select_pad("F3")
+    assert window.home.pages.currentIndex() == 0
+    window.home.tabs[1].click()
+    assert window.home.pages.currentIndex() == 1
+    assert window.home.key_info.text().startswith("F3")
+    window.home.tabs[2].click()
+    assert window.home.pages.currentIndex() == 2
+    assert window.home.sound_info.text().startswith("F3")
+    window.close()
+
+
+def test_loop_tracks_page_through_looping_pads(
+    application, context: AppContext, tmp_path: Path
+) -> None:
+    for pad_id, frequency in (("C3", 220), ("D3", 250), ("E3", 330)):
+        source = write_wav(tmp_path / pad_id / f"{pad_id}.wav", frequency=frequency)
+        sample = context.library.import_file(source)
+        context.keymap.assign(pad_id, sample.id)
+    context.engine.available = True
+    window = MainWindow(context)
+    for pad_id in ("C3", "D3", "E3"):
+        window.home.select_pad(pad_id)
+        window.home.toggle_loop()
+    window.home._refresh_live()
+    assert window.home.track_state[0].text() == "PLAYING"
+    assert "C3" in window.home.track_name[0].text()
+    assert window.home.track_state[1].text() == "PLAYING"
+    assert "2/2" in window.home.track_page_label.text() or "1/2" in window.home.track_page_label.text()
+    window.home.page_tracks(1)
+    assert "D3" not in window.home.track_name[0].text()
+    assert "E3" in window.home.track_name[0].text()
+    assert window.home.track_state[1].text() == "EMPTY"
+    window.home.page_tracks(-1)
+    assert window.home.track_state[0].text() == "PLAYING"
+    assert "C3" in window.home.track_name[0].text()
+    context.engine.stop_all()
+    window.home._refresh_live()
+    assert window.home.track_state[0].text() == "EMPTY"
+    window.close()
+
+
+def test_sound_picker_returns_the_chosen_sample(
+    application, context: AppContext, tmp_path: Path
+) -> None:
+    source = write_wav(tmp_path / "source" / "pad.wav")
+    sample = context.library.import_file(source)
+    dialog = SoundPickerDialog("C3", context.library.list())
+    dialog.list.setCurrentRow(0)
+    assert dialog.sample_id() == sample.id
+    dialog._clear()
+    assert dialog.sample_id() is None
+    dialog.close()
 
 
 def test_assigned_pad_plays_through_engine(application, context: AppContext, tmp_path: Path) -> None:

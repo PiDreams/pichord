@@ -17,6 +17,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "warn": "#d3a45f",
         "danger": "#c07a70",
         "input": "#1d1815",
+        "screen": "#0c0a08",
     },
     "mist": {
         "bg": "#131a1f",
@@ -32,6 +33,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "warn": "#d8b473",
         "danger": "#cf8a83",
         "input": "#162027",
+        "screen": "#091015",
     },
     "midnight": {
         "bg": "#0f1016",
@@ -47,6 +49,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "warn": "#d3b26f",
         "danger": "#c88a90",
         "input": "#13151d",
+        "screen": "#07070c",
     },
 }
 
@@ -64,6 +67,7 @@ QSS = Template(
     QLabel#Section { font-size: 16px; font-weight: 600; }
     QLabel#Subtle { color: $muted; font-size: 13px; }
     QLabel#Value { font-weight: 600; }
+    QLabel#Chord { font-size: 34px; font-weight: 600; }
     QLabel#Badge {
         background-color: $surface_alt;
         border-radius: 10px;
@@ -80,7 +84,7 @@ QSS = Template(
     }
     QFrame#NavPanel {
         background-color: $surface;
-        border-right: 1px solid $border;
+        border-bottom: 1px solid $border;
     }
     QPushButton {
         background-color: $surface_alt;
@@ -101,8 +105,8 @@ QSS = Template(
     QPushButton#Primary:hover { background-color: $mist; }
     QPushButton#Danger { color: $danger; border-color: $danger; }
     QPushButton#Nav {
-        text-align: left;
-        padding: 12px 16px;
+        text-align: center;
+        padding: 10px 12px;
         background-color: transparent;
         border: none;
         border-radius: 10px;
@@ -111,15 +115,83 @@ QSS = Template(
     QPushButton#Nav:hover { color: $text; background-color: $surface_alt; }
     QPushButton#Nav:checked { color: $accent_text; background-color: $accent; font-weight: 600; }
     QPushButton#Pad {
+        background-color: $text;
+        border: 2px solid $border;
+        border-radius: 12px;
+        padding: 0;
+    }
+    QLabel#PadKey {
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: $accent_text;
+    }
+    QLabel#PadName {
+        font-size: 17px;
+        font-weight: 600;
+        color: $accent_text;
+    }
+    QPushButton#Pad[assigned="false"] { background-color: $surface_alt; }
+    QPushButton#Pad[assigned="false"] QLabel#PadKey { color: $muted; }
+    QPushButton#Pad[assigned="false"] QLabel#PadName { color: $muted; font-weight: 500; }
+    QPushButton#Pad[looping="true"] { background-color: $accent; }
+    QPushButton#Pad[selected="true"] { border: 3px solid $mist; }
+    QPushButton#Pad:pressed { background-color: $mist; }
+    QFrame#OledScreen {
+        background-color: $screen;
+        border: 1px solid $surface_alt;
+        border-radius: 10px;
+    }
+    QFrame#OledTrack {
+        background-color: $screen;
+        border: 1px solid $border;
+        border-radius: 6px;
+    }
+    QLabel#OledText {
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 12px;
+        color: $muted;
+    }
+    QLabel#OledValue {
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 14px;
+        color: $text;
+    }
+    QLabel#OledChord {
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 62px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: $text;
+    }
+    QLabel#OledNotes {
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 13px;
+        letter-spacing: 2px;
+        color: $accent;
+    }
+    QFrame#TrackRow {
         background-color: $surface_alt;
         border: 1px solid $border;
-        border-radius: 14px;
-        color: $text;
-        font-size: 14px;
-        padding: 6px;
+        border-radius: 8px;
     }
-    QPushButton#Pad[assigned="true"] { border-color: $mist; }
-    QPushButton#Pad:pressed { background-color: $mist; color: $accent_text; }
+    QPushButton#ScreenTab {
+        background-color: $screen;
+        border: 1px solid $border;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: $muted;
+    }
+    QPushButton#ScreenTab[tint="loops"] { color: $mist; }
+    QPushButton#ScreenTab[tint="key"] { color: $warn; }
+    QPushButton#ScreenTab[tint="sound"] { color: $accent; }
+    QPushButton#ScreenTab[tint="loops"]:checked { background-color: $surface_alt; color: $text; border-color: $text; }
+    QPushButton#ScreenTab[tint="key"]:checked { background-color: $warn; color: $accent_text; border-color: $warn; }
+    QPushButton#ScreenTab[tint="sound"]:checked { background-color: $accent; color: $accent_text; border-color: $accent; }
     QPushButton#KeyBind {
         background-color: $surface_alt;
         border: 1px solid $border;

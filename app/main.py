@@ -6,6 +6,7 @@ from app.audio.engine import AudioEngine
 from app.config import APP_NAME, ASSETS_DIR, ORG_NAME, VERSION, Paths
 from app.context import AppContext
 from app.input.keymap import KeyMap
+from app.library import starters
 from app.library.library import Library
 from app.sharing.queue import UploadQueue
 from app.storage.database import Database
@@ -49,6 +50,10 @@ def build_context() -> AppContext:
     )
     if settings.get("sharing_url"):
         context.configure_sharing(str(settings.get("sharing_url")), str(settings.get("sharing_token") or ""))
+    if keymap.assigned_count() == 0 and not library.list():
+        installed = starters.install(library, keymap)
+        if installed:
+            logger.info("Installed %s starter sounds", installed)
     return context
 
 
