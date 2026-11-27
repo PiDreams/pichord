@@ -7,6 +7,7 @@ from app.audio.engine import AudioEngine
 from app.config import Paths
 from app.input.keymap import KeyMap
 from app.library.library import Library
+from app.library.presets import PresetStore
 from app.sharing.client import SharingClient
 from app.sharing.net import is_online
 from app.sharing.queue import UploadQueue
@@ -23,6 +24,7 @@ class AppContext:
     engine: AudioEngine
     keymap: KeyMap
     queue: UploadQueue
+    presets: PresetStore | None = None
     sync: SyncWorker | None = None
     client: SharingClient | None = None
     notices: list[str] = field(default_factory=list)

@@ -28,6 +28,14 @@ Settings has a Sound engine choice. On Sample pads, the default, each pad plays 
 
 Synth voices follow the pad layout, overlap, and loop exactly like samples, and the Sound tab shows which engine is running. Changing back to Sample pads brings your assignments back untouched; nothing is deleted either way.
 
+## Presets
+
+The Sounds screen holds the preset library. A preset stores the engine, the patch, the master volume and the whole effects chain, so loading one changes the sound completely.
+
+Seventeen factory presets ship with it, grouped as keys, pads, leads, basses, bells and textures: Warm Pad, Dream Pad, Atmosphere, Deep Bass, Sub Bass, Saw Lead, Analog Lead, Square Keys, Retro Keys, Rhodes Stack, FM Piano, Bell, Glass, Crystal, Strings, Hybrid Waves and Random Texture. Factory presets are marked without the edited tag; renaming one turns it into your own copy.
+
+Load applies a preset straight away. Save current captures what is on screen right now under a name you pick. Rename, Duplicate and Delete do what they say, and double-clicking a row loads it too. The search box matches names and categories.
+
 ## Changing the synth quickly
 
 The main screen has a patch row above the tabs: ◀ and ▶ step through every synth in one list, the 13 built-in voices first and then the 14 SoundFont patches. Each step applies immediately and plays the selected pad so you can hear the change, and the choice is saved straight away. The same row works from any tab, so you do not have to open Settings to audition sounds.

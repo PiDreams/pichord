@@ -8,6 +8,7 @@ from app.context import AppContext
 from app.input.keymap import KeyMap
 from app.library import starters
 from app.library.library import Library
+from app.library.presets import PresetStore
 from app.sharing.queue import UploadQueue
 from app.storage.database import Database
 from app.storage.settings import Settings
@@ -42,6 +43,10 @@ def build_context() -> AppContext:
     library = Library(paths, database)
     keymap = KeyMap(database)
     queue = UploadQueue(database)
+    presets = PresetStore(database)
+    seeded = presets.seed()
+    if seeded:
+        logger.info("Installed %s factory presets", seeded)
     recovered = queue.recover_interrupted()
     if recovered:
         logger.info("Recovered %s interrupted uploads", recovered)
@@ -53,6 +58,7 @@ def build_context() -> AppContext:
         engine=engine,
         keymap=keymap,
         queue=queue,
+        presets=presets,
     )
     if settings.get("sharing_url"):
         context.configure_sharing(str(settings.get("sharing_url")), str(settings.get("sharing_token") or ""))

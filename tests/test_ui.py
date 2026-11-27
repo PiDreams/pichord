@@ -49,7 +49,7 @@ def test_window_builds_every_screen(application, context: AppContext) -> None:
     for name in window.screens:
         window.open_screen(name)
         window.screens[name].refresh()
-    assert window.stack.count() == 5
+    assert window.stack.count() == 6
     assert len(window.home.pads) == 8
     window.close()
 

@@ -20,6 +20,7 @@ from app.ui.screens.files import FilesScreen
 from app.ui.screens.home import HomeScreen
 from app.ui.screens.library import LibraryScreen
 from app.ui.screens.settings import SettingsScreen
+from app.ui.screens.sounds import SoundsScreen
 from app.ui.screens.sync import SyncScreen
 from app.ui.widgets import NavButton, label
 
@@ -42,12 +43,14 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget()
         self.home = HomeScreen(context)
+        self.sounds = SoundsScreen(context)
         self.library = LibraryScreen(context)
         self.files = FilesScreen(context)
         self.sharing = SyncScreen(context)
         self.settings = SettingsScreen(context)
         self.screens = {
             "home": self.home,
+            "sounds": self.sounds,
             "library": self.library,
             "files": self.files,
             "sharing": self.sharing,
@@ -85,6 +88,7 @@ class MainWindow(QMainWindow):
         self.nav_group.setExclusive(True)
         entries = (
             ("Home", "home"),
+            ("Sounds", "sounds"),
             ("Library", "library"),
             ("Files", "files"),
             ("Sharing", "sharing"),
@@ -105,6 +109,8 @@ class MainWindow(QMainWindow):
         self.keyboard.stop_requested.connect(self.home.stop_all)
         self.home.message.connect(self._show_message)
         self.home.keyboard_changed.connect(self._reload_keyboard)
+        self.sounds.message.connect(self._show_message)
+        self.sounds.changed.connect(self._on_preset_loaded)
         self.library.message.connect(self._show_message)
         self.library.changed.connect(self._on_library_changed)
         self.files.message.connect(self._show_message)
@@ -126,6 +132,12 @@ class MainWindow(QMainWindow):
             button.setChecked(True)
         if name == "sharing":
             self.sharing.refresh()
+        if name == "sounds":
+            self.sounds.refresh()
+
+    def _on_preset_loaded(self) -> None:
+        self.settings.refresh()
+        self.home.refresh()
 
     def _on_library_changed(self, _reason: str) -> None:
         self.home.refresh()

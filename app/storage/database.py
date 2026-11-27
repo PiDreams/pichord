@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 MIGRATIONS = (
     """
@@ -55,6 +55,22 @@ MIGRATIONS = (
         updated_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_queue_state ON upload_queue(state, next_attempt_at);
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS presets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'User',
+        voice TEXT NOT NULL,
+        patch INTEGER NOT NULL DEFAULT 0,
+        volume REAL NOT NULL DEFAULT 0.8,
+        effects TEXT NOT NULL DEFAULT '{}',
+        effect_filter TEXT NOT NULL DEFAULT 'off',
+        effect_cutoff REAL NOT NULL DEFAULT 2400,
+        factory INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_presets_name ON presets(name);
     """,
 )
 

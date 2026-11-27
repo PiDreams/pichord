@@ -13,6 +13,7 @@ This repository contains the software for the Standard model. The Mini, Pro and 
 - 8 bundled starter sounds that fill the pads on first launch
 - Built-in synth engine: eight voices from Saw and Sine to FM piano, Tape keys and Glass pluck, playable without any samples
 - FluidSynth SoundFont engine with 14 synth patches: saw, square, fifths and chiff leads, polysynth and sweep pads, crystal, atmosphere and synth basses
+- Presets: 17 factory sounds plus your own, each storing the engine, patch, volume and effects; save, rename, duplicate and delete
 - Patch stepper on the main screen, stepping through all 27 synth patches and auditioning each one
 - Effects chain on the output: drive, low/high-pass filter, chorus, tremolo, delay and reverb, each with an amount
 - WAV and MP3 playback with overlap, per-pad looping, master volume and preview

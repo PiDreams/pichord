@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFrame,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -221,6 +222,11 @@ def confirm(parent, title: str, text: str, accept_label: str = "Continue") -> bo
     box.addButton("Cancel", QMessageBox.RejectRole)
     box.exec()
     return box.clickedButton() is accept
+
+
+def text_prompt(parent, title: str, text: str, value: str = "") -> str:
+    entry, accepted = QInputDialog.getText(parent, title, text, QLineEdit.Normal, value)
+    return entry.strip() if accepted else ""
 
 
 def warn(parent, text: str, title: str = "PiChord") -> None:
