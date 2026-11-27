@@ -165,6 +165,21 @@ QSS = Template(
         letter-spacing: 2px;
         color: $text;
     }
+    QPushButton#PatchStep {
+        background-color: $surface_alt;
+        border: 1px solid $border;
+        border-radius: 6px;
+        padding: 4px 0;
+        font-size: 12px;
+        color: $text;
+    }
+    QPushButton#PatchStep:hover { border-color: $accent; color: $accent; }
+    QLabel#PatchName {
+        font-family: "Consolas", "DejaVu Sans Mono", monospace;
+        font-size: 15px;
+        letter-spacing: 3px;
+        color: $accent;
+    }
     QLabel#OledNotes {
         font-family: "Consolas", "DejaVu Sans Mono", monospace;
         font-size: 13px;

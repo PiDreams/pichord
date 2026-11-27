@@ -1,15 +1,21 @@
 from __future__ import annotations
 
 import math
+import os
 import struct
 import wave
 from pathlib import Path
 
 import pytest
 
+from app.audio.engine import AudioEngine
 from app.config import Paths
+from app.context import AppContext
+from app.input.keymap import KeyMap
 from app.library.library import Library
+from app.sharing.queue import UploadQueue
 from app.storage.database import Database
+from app.storage.settings import Settings
 
 
 def write_wav(
@@ -51,6 +57,27 @@ def database(paths: Paths) -> Database:
 @pytest.fixture
 def library(paths: Paths, database: Database) -> Library:
     return Library(paths, database)
+
+
+@pytest.fixture(scope="session")
+def application():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+
+@pytest.fixture
+def context(paths: Paths, database: Database) -> AppContext:
+    return AppContext(
+        paths=paths,
+        settings=Settings.load(paths.settings),
+        library=Library(paths, database),
+        engine=AudioEngine(),
+        keymap=KeyMap(database),
+        queue=UploadQueue(database),
+    )
 
 
 @pytest.fixture

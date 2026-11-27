@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from app.audio import soundfont
 from app.audio.chords import describe, midi_of
 from app.audio.engine import AudioError
+from app.audio.patches import step_patch
 from app.context import AppContext
 from app.input.hotkeys import bindings as keyboard_bindings
 from app.input.keymap import PAD_IDS, PAD_ROWS
@@ -140,6 +141,23 @@ class HomeScreen(QWidget):
         screen_layout.addWidget(self.chord_name)
         self.chord_notes = label("PLAY A PAD TO SEE THE CHORD", "OledNotes")
         screen_layout.addWidget(self.chord_notes)
+
+        patch_row = QHBoxLayout()
+        patch_row.setSpacing(6)
+        back_patch = button("◀")
+        back_patch.setObjectName("PatchStep")
+        back_patch.setFixedWidth(46)
+        back_patch.clicked.connect(lambda: self.change_patch(-1))
+        patch_row.addWidget(back_patch)
+        self.patch_label = label("", "PatchName")
+        self.patch_label.setAlignment(Qt.AlignCenter)
+        patch_row.addWidget(self.patch_label, 1)
+        next_patch = button("▶")
+        next_patch.setObjectName("PatchStep")
+        next_patch.setFixedWidth(46)
+        next_patch.clicked.connect(lambda: self.change_patch(1))
+        patch_row.addWidget(next_patch)
+        screen_layout.addLayout(patch_row)
 
         tab_row = QHBoxLayout()
         tab_row.setSpacing(6)
@@ -303,6 +321,15 @@ class HomeScreen(QWidget):
             return
         self.selected = key_id
         self._refresh_live()
+
+    def change_patch(self, step: int) -> None:
+        voice, preset, name = step_patch(self._voice(), self._instrument(), step)
+        self.context.settings.set("engine_voice", voice)
+        self.context.settings.set("soundfont_preset", preset)
+        self.context.settings.save()
+        self.refresh()
+        self.trigger_pad(self.selected)
+        self.message.emit(f"{name} selected.")
 
     def press_pad(self, key_id: str) -> None:
         if key_id not in self.pads:
@@ -548,6 +575,7 @@ class HomeScreen(QWidget):
             f"{self.selected.upper()}   ·   {(self.names.get(self.selected) or 'no sound').upper()}"
         )
         self.engine_info.setText(f"ENGINE   ·   {self._voice_label().upper()}")
+        self.patch_label.setText(self._voice_label().upper())
         self.loop_button.blockSignals(True)
         self.loop_button.setChecked(self.selected in self.context.engine.looping_keys)
         self.loop_button.blockSignals(False)
