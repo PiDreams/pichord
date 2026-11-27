@@ -144,7 +144,7 @@ def test_escape_stops_every_sound(application, context: AppContext) -> None:
     window.close()
 
 
-def test_clicking_a_pad_selects_it_without_playing(
+def test_clicking_a_pad_selects_and_plays_it(
     application, context: AppContext, tmp_path: Path
 ) -> None:
     source = write_wav(tmp_path / "source" / "pad.wav")
@@ -156,9 +156,11 @@ def test_clicking_a_pad_selects_it_without_playing(
     window.home.message.connect(messages.append)
     window.home.pads["C3"].click()
     assert window.home.selected == "C3"
-    assert context.engine.voice_count == 0
+    assert context.engine.voice_count == 1
     assert messages == []
     assert window.home.selection_label.text().startswith("C3")
+    assert window.home.now_playing.text().startswith("C3")
+    context.engine.stop_all()
     window.close()
 
 

@@ -175,7 +175,7 @@ class HomeScreen(QWidget):
             span = 6 // len(row)
             for column_index, key_id in enumerate(row):
                 pad = PadButton(key_id)
-                pad.clicked.connect(lambda checked=False, identifier=key_id: self.select_pad(identifier))
+                pad.clicked.connect(lambda checked=False, identifier=key_id: self.press_pad(identifier))
                 grid.addWidget(pad, row_index, column_index * span, 1, span)
                 self.pads[key_id] = pad
         layout.addWidget(board, 1)
@@ -303,6 +303,12 @@ class HomeScreen(QWidget):
             return
         self.selected = key_id
         self._refresh_live()
+
+    def press_pad(self, key_id: str) -> None:
+        if key_id not in self.pads:
+            return
+        self.select_pad(key_id)
+        self.trigger_pad(key_id)
 
     def page_tracks(self, step: int) -> None:
         pages = self._track_pages()
