@@ -9,24 +9,25 @@ import numpy as np
 from app.config import ASSETS_DIR, Paths
 
 INSTRUMENTS = (
-    ("Grand piano", 0),
-    ("Warm electric piano", 4),
-    ("Tine keys", 5),
-    ("Vibes", 11),
-    ("Drawbar organ", 16),
-    ("Church organ", 19),
-    ("Nylon guitar", 24),
-    ("Synth bass", 38),
-    ("Strings", 48),
-    ("Choir", 52),
-    ("Brass", 61),
-    ("Flute", 73),
     ("Saw lead", 81),
+    ("Square lead", 80),
+    ("Fifths lead", 86),
+    ("Chiff lead", 83),
     ("Warm pad", 89),
+    ("Polysynth pad", 90),
+    ("Metallic pad", 93),
+    ("Halo pad", 94),
+    ("Sweep pad", 95),
+    ("Crystal", 98),
+    ("Atmosphere", 99),
+    ("Sci-fi", 103),
+    ("Synth bass", 38),
+    ("Rubber bass", 39),
 )
 SECONDS = 2.2
 RELEASE_AT = 0.55
-PEAK = 0.55
+TARGET_RMS = 0.12
+PEAK_LIMIT = 0.9
 CHUNK = 4096
 SYSTEM_PATHS = (
     "/usr/share/sounds/sf2/FluidR3_GM.sf2",
@@ -107,10 +108,14 @@ def _shape(raw) -> np.ndarray:
     if data.size % 2:
         data = data[:-1]
     frames = data.reshape(-1, 2)
-    peak = float(np.max(np.abs(frames))) if frames.size else 0.0
-    if peak > 0.0:
-        frames = frames * (PEAK / peak)
-    return frames
+    if not frames.size:
+        return frames
+    peak = float(np.max(np.abs(frames)))
+    rms = float(np.sqrt(np.mean(np.square(frames))))
+    if peak <= 0.0 or rms <= 0.0:
+        return frames
+    gain = TARGET_RMS / rms
+    return frames * min(gain, PEAK_LIMIT / peak)
 
 
 def _session(rate: int, path: Path) -> tuple[object, int] | None:

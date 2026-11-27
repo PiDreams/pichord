@@ -95,7 +95,7 @@ def test_render_drives_the_synth(fake, sf2: Path) -> None:
     assert data is not None
     assert data.shape == (8820, 2)
     assert data.dtype == np.float32
-    assert float(np.max(np.abs(data))) == pytest.approx(0.55, rel=0.01)
+    assert float(np.max(np.abs(data))) == pytest.approx(0.12, rel=0.01)
     synth = FakeSynth.instances[0]
     assert synth.deleted is False
     assert ("reset",) in synth.calls
@@ -141,6 +141,6 @@ def test_engine_caches_rendered_notes(fake, sf2: Path) -> None:
     engine.stop_all()
 
 
-def test_unknown_instrument_falls_back_to_piano() -> None:
-    assert soundfont.program_for(0) == 0
-    assert soundfont.program_for(99) == 0
+def test_unknown_instrument_falls_back_to_the_first_patch() -> None:
+    assert soundfont.program_for(0) == 81
+    assert soundfont.program_for(99) == 81

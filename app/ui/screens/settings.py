@@ -84,7 +84,7 @@ class SettingsScreen(QWidget):
         font_row.addWidget(self.font_field, 1)
         sound_layout.addLayout(font_row)
         instrument_row = QHBoxLayout()
-        instrument_row.addWidget(label("Instrument", "Subtle"))
+        instrument_row.addWidget(label("Synth", "Subtle"))
         self.instrument_box = QComboBox()
         for index, (name, _program) in enumerate(soundfont.INSTRUMENTS):
             self.instrument_box.addItem(name, index)

@@ -12,7 +12,7 @@ This repository contains the software for the Standard model. The Mini, Pro and 
 - HiChord-style home screen, used here as design inspiration: OLED-style chord readout, loop tracks with pages, and Loops, Key and Sound tabs over ivory keys
 - 8 bundled starter sounds that fill the pads on first launch
 - Built-in synth engine: eight voices from Saw and Sine to FM piano, Tape keys and Glass pluck, playable without any samples
-- FluidSynth SoundFont engine with 14 instruments, from grand piano and tine keys to strings, flute and warm pad
+- FluidSynth SoundFont engine with 14 synth patches: saw, square, fifths and chiff leads, polysynth and sweep pads, crystal, atmosphere and synth basses
 - WAV and MP3 playback with overlap, per-pad looping, master volume and preview
 - Chord display that names the notes sounding on the pads
 - Sample import, rename, delete, move and folder organisation
