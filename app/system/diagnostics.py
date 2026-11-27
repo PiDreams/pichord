@@ -4,7 +4,7 @@ import json
 import platform
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.config import VERSION, Paths
@@ -49,7 +49,7 @@ def collect(paths: Paths, engine=None, online: bool | None = None) -> dict[str, 
     return {
         "app": "PiChord",
         "version": VERSION,
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "python": sys.version.split()[0],
         "platform": platform.platform(),
         "audio": audio_snapshot(engine),
@@ -60,7 +60,7 @@ def collect(paths: Paths, engine=None, online: bool | None = None) -> dict[str, 
 
 def write_report(paths: Paths, report: dict[str, object]) -> Path:
     paths.logs.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     target = paths.logs / f"diagnostics-{stamp}.json"
     target.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return target

@@ -41,7 +41,7 @@ class QueueEntry:
     updated_at: str
 
     @classmethod
-    def from_row(cls, row: sqlite3.Row) -> "QueueEntry":
+    def from_row(cls, row: sqlite3.Row) -> QueueEntry:
         return cls(
             id=str(row["id"]),
             sample_id=str(row["sample_id"]) if row["sample_id"] else None,

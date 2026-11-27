@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 from app.audio.engine import AudioEngine, AudioError, resample
-from tests.conftest import write_wav
 
 
 def test_resample_doubles_frames() -> None:

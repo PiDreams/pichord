@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.sharing.client import SharingError, UploadReceipt
-from app.sharing.queue import COMPLETED, FAILED, QUEUED, UPLOADING, UploadQueue
+from app.sharing.queue import COMPLETED, FAILED, QUEUED, UploadQueue
 from app.sharing.sync import SyncWorker
 from app.storage.database import Database
 

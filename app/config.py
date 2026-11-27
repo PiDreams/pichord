@@ -34,7 +34,7 @@ class Paths:
     settings: Path
 
     @classmethod
-    def default(cls) -> "Paths":
+    def default(cls) -> Paths:
         override = os.environ.get("PICHORD_HOME")
         if override:
             root = Path(override).expanduser()
@@ -45,7 +45,7 @@ class Paths:
         return cls.at(root.absolute())
 
     @classmethod
-    def at(cls, root: Path) -> "Paths":
+    def at(cls, root: Path) -> Paths:
         root = Path(root)
         return cls(
             root=root,

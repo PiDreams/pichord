@@ -73,7 +73,7 @@ class Settings:
         self.values = self._clean(values or DEFAULTS)
 
     @classmethod
-    def load(cls, path: Path) -> "Settings":
+    def load(cls, path: Path) -> Settings:
         path = Path(path)
         values: dict[str, Any] = {}
         if path.exists():

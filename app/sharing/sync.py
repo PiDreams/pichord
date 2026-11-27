@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from app.config import SHARING_POLL_SECONDS
 from app.sharing.client import SharingClient, SharingError

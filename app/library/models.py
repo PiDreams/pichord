@@ -23,7 +23,7 @@ class Sample:
     updated_at: str
 
     @classmethod
-    def from_row(cls, row: sqlite3.Row) -> "Sample":
+    def from_row(cls, row: sqlite3.Row) -> Sample:
         return cls(
             id=str(row["id"]),
             name=str(row["name"]),

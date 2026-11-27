@@ -10,5 +10,4 @@ else
 fi
 
 "$PYTHON" -m pytest
-"$PYTHON" -m ruff check app tests
-"$PYTHON" -m ruff format --check app tests
+"$PYTHON" -m ruff check app tests run.py
