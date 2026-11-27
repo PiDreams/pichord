@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+from app.sharing.urls import normalise_service_url
+
+SETTINGS_VERSION = 1
+THEMES = ("mocha", "mist", "midnight")
+SORT_FIELDS = ("name", "date", "size", "duration")
+
+DEFAULTS: dict[str, Any] = {
+    "version": SETTINGS_VERSION,
+    "master_volume": 0.8,
+    "theme": "mocha",
+    "boot_animation": True,
+    "reduce_motion": False,
+    "sort_field": "name",
+    "sharing_enabled": False,
+    "sharing_url": "",
+    "sharing_token": "",
+}
+
+
+class SettingsError(Exception):
+    pass
+
+
+def _as_bool(value: Any, default: bool) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return default
+
+
+def _as_volume(value: Any, default: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if number != number:
+        return default
+    return max(0.0, min(1.0, number))
+
+
+def _as_choice(value: Any, choices: tuple[str, ...], default: str) -> str:
+    return value if isinstance(value, str) and value in choices else default
+
+
+def _as_text(value: Any, default: str = "") -> str:
+    if isinstance(value, str):
+        return value.strip()
+    return default
+
+
+def _as_url(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    try:
+        return normalise_service_url(value)
+    except ValueError:
+        return ""
+
+
+class Settings:
+    def __init__(self, path: Path, values: dict[str, Any] | None = None):
+        self.path = Path(path)
+        self.values = self._clean(values or DEFAULTS)
+
+    @classmethod
+    def load(cls, path: Path) -> "Settings":
+        path = Path(path)
+        values: dict[str, Any] = {}
+        if path.exists():
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                raw = None
+            if isinstance(raw, dict):
+                values = raw
+            else:
+                try:
+                    path.replace(path.with_name(path.name + ".corrupt"))
+                except OSError:
+                    pass
+        return cls(path, {**DEFAULTS, **values})
+
+    def _clean(self, values: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "version": SETTINGS_VERSION,
+            "master_volume": _as_volume(values.get("master_volume"), 0.8),
+            "theme": _as_choice(values.get("theme"), THEMES, "mocha"),
+            "boot_animation": _as_bool(values.get("boot_animation"), True),
+            "reduce_motion": _as_bool(values.get("reduce_motion"), False),
+            "sort_field": _as_choice(values.get("sort_field"), SORT_FIELDS, "name"),
+            "sharing_enabled": _as_bool(values.get("sharing_enabled"), False),
+            "sharing_url": _as_url(values.get("sharing_url")),
+            "sharing_token": _as_text(values.get("sharing_token")),
+        }
+
+    def get(self, key: str) -> Any:
+        return self.values.get(key, DEFAULTS.get(key))
+
+    def set(self, key: str, value: Any) -> None:
+        if key not in DEFAULTS or key == "version":
+            raise SettingsError(f"Unknown setting: {key}")
+        merged = dict(self.values)
+        merged[key] = value
+        self.values = self._clean(merged)
+
+    def update(self, **values: Any) -> None:
+        for key, value in values.items():
+            self.set(key, value)
+
+    def reset(self) -> None:
+        self.values = self._clean(DEFAULTS)
+
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(self.values, indent=2, sort_keys=True) + "\n"
+        temp = self.path.with_name(self.path.name + ".tmp")
+        temp.write_text(payload, encoding="utf-8")
+        os.replace(temp, self.path)
