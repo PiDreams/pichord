@@ -77,6 +77,14 @@ def test_unknown_key_rejected(tmp_path: Path) -> None:
         settings.set("nonsense", 1)
 
 
+def test_keyboard_map_is_cleaned(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    data = {"keyboard_map": {"C3": "A", "C#3": 7, "D3": "shift"}}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    settings = Settings.load(path)
+    assert settings.get("keyboard_map") == {"C3": "a", "C#3": "", "D3": ""}
+
+
 def test_reset(tmp_path: Path) -> None:
     settings = Settings.load(tmp_path / "settings.json")
     settings.set("theme", "midnight")

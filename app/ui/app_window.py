@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from app.config import VERSION
 from app.context import AppContext
+from app.input.hotkeys import bindings as keyboard_bindings
 from app.input.keyboard import PadKeyboard
 from app.sharing.queue import QUEUED, UPLOADING
 from app.ui.screens.files import FilesScreen
@@ -57,7 +58,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Ready")
-        self.keyboard = PadKeyboard(self, self)
+        self.keyboard = PadKeyboard(self, keyboard_bindings(context.settings.get("keyboard_map")), self)
         self._wire()
         self._timer = QTimer(self)
         self._timer.setInterval(4000)
@@ -108,6 +109,7 @@ class MainWindow(QMainWindow):
         self.settings.message.connect(self._show_message)
         self.settings.theme_changed.connect(self.theme_changed.emit)
         self.settings.settings_saved.connect(self._refresh_status)
+        self.settings.settings_saved.connect(self._reload_keyboard)
 
     def open_screen(self, name: str) -> None:
         screen = self.screens.get(name)
@@ -128,6 +130,10 @@ class MainWindow(QMainWindow):
 
     def _show_message(self, text: str) -> None:
         self.statusBar().showMessage(text, 6000)
+
+    def _reload_keyboard(self) -> None:
+        self.keyboard.set_mapping(keyboard_bindings(self.context.settings.get("keyboard_map")))
+        self.home.refresh()
 
     def _refresh_status(self) -> None:
         engine = self.context.engine

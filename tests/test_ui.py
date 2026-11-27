@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit
+from PySide6.QtWidgets import QApplication, QDialog, QLineEdit
 
 from app.audio.engine import AudioEngine
 from app.config import Paths
@@ -17,6 +17,7 @@ from app.sharing.queue import UploadQueue
 from app.storage.database import Database
 from app.storage.settings import Settings
 from app.ui.app_window import MainWindow
+from app.ui.widgets import KeyCaptureDialog
 from tests.conftest import write_wav
 
 
@@ -54,8 +55,8 @@ def test_window_builds_every_screen(application, context: AppContext) -> None:
 
 
 def test_keyboard_covers_the_whole_layout() -> None:
-    assert len(PAD_KEYS) == 16
-    assert set(PAD_KEYS.values()) == set(PAD_IDS)
+    assert set(PAD_KEYS) == set(PAD_IDS)
+    assert set(PAD_KEYS.values()) == set("12345678qwertyui")
 
 
 def test_keyboard_press_reaches_pad(application, context: AppContext) -> None:
@@ -92,6 +93,46 @@ def test_typing_in_a_text_field_does_not_play_pads(application, context: AppCont
     QTest.keyClick(field, Qt.Key_1)
     assert messages == []
     window.close()
+
+
+def test_custom_key_mapping_reaches_the_pad(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    window.show()
+    context.settings.set("keyboard_map", {"C3": "a"})
+    context.settings.save()
+    window.settings.settings_saved.emit()
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    QTest.keyClick(window.home, Qt.Key_A)
+    assert messages
+    assert "C3 has no sound" in messages[-1]
+    QTest.keyClick(window.home, Qt.Key_1)
+    assert len(messages) == 1
+    window.close()
+
+
+def test_settings_lists_a_key_for_every_pad(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    assert window.settings.key_buttons["C3"].text() == "C3\n1"
+    assert window.settings.key_buttons["D#4"].text() == "D#4\nI"
+    window.close()
+
+
+def test_key_capture_dialog_reads_a_pressed_key(application) -> None:
+    dialog = KeyCaptureDialog("C3")
+    dialog.show()
+    QTest.keyClick(dialog, Qt.Key_J)
+    assert dialog.result() == QDialog.Accepted
+    assert dialog.key == "j"
+    dialog.close()
+
+
+def test_key_capture_dialog_can_clear_a_key(application) -> None:
+    dialog = KeyCaptureDialog("C3", "a")
+    dialog.show()
+    QTest.keyClick(dialog, Qt.Key_Backspace)
+    assert dialog.key == ""
+    dialog.close()
 
 
 def test_escape_stops_every_sound(application, context: AppContext) -> None:

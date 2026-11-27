@@ -22,6 +22,8 @@ Touch a pad on the home screen. Sounds can overlap; the label under the pads sho
 
 A computer keyboard plays the pads too: `1` to `8` are the top row, `Q` to `I` are the bottom row, and `Esc` stops every sound. These keys work on any screen, so the instrument keeps playing while you browse the library or change settings. They are ignored while you are typing in a search or rename field, and no sound is triggered by key repeat when a key is held down.
 
+The keys can be changed in Settings. Click a pad, press the key you want, then save. If the key already plays another pad, the two pads swap; Backspace clears a key so the pad has none, and Restore default keys puts the original layout back.
+
 ## Managing the library
 
 - Search narrows the list as you type.
@@ -44,6 +46,7 @@ The queue shows each entry with its state, attempt count, progress and the last 
 - Master volume
 - Theme: Mocha, Mist blue or Midnight
 - Boot animation on or off, and reduced motion for a quicker start
+- Computer keyboard key for each pad
 - Sharing service address, optional token and automatic sending
 - Storage usage and free space
 - Reset settings with confirmation

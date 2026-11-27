@@ -120,6 +120,15 @@ QSS = Template(
     }
     QPushButton#Pad[assigned="true"] { border-color: $mist; }
     QPushButton#Pad:pressed { background-color: $mist; color: $accent_text; }
+    QPushButton#KeyBind {
+        background-color: $surface_alt;
+        border: 1px solid $border;
+        border-radius: 10px;
+        padding: 4px;
+        font-size: 12px;
+        min-height: 40px;
+    }
+    QPushButton#KeyBind:hover { border-color: $mist; }
     QLineEdit, QComboBox, QSpinBox {
         background-color: $input;
         border: 1px solid $border;

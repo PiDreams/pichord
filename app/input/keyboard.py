@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.input.keymap import PAD_KEYS
+from app.input.hotkeys import bindings
 
 TEXT_INPUTS = (QLineEdit, QPlainTextEdit, QTextEdit, QAbstractSpinBox, QComboBox)
 
@@ -20,12 +20,17 @@ class PadKeyboard(QObject):
     pad_pressed = Signal(str)
     stop_requested = Signal()
 
-    def __init__(self, window: QWidget, parent=None):
+    def __init__(self, window: QWidget, mapping: dict[str, str] | None = None, parent=None):
         super().__init__(parent or window)
         self.window = window
+        self.keys: dict[str, str] = {}
+        self.set_mapping(mapping if mapping is not None else bindings(None))
         self.application = QApplication.instance()
         if self.application is not None:
             self.application.installEventFilter(self)
+
+    def set_mapping(self, mapping: dict[str, str]) -> None:
+        self.keys = {key: pad_id for pad_id, key in mapping.items() if key}
 
     def eventFilter(self, watched, event) -> bool:
         if event.type() != QEvent.KeyPress or event.isAutoRepeat():
@@ -39,7 +44,7 @@ class PadKeyboard(QObject):
             return False
         if self._is_text_input(watched):
             return False
-        key_id = PAD_KEYS.get(event.text().lower())
+        key_id = self.keys.get(event.text().lower())
         if key_id is None:
             return False
         self.pad_pressed.emit(key_id)

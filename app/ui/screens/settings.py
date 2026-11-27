@@ -4,9 +4,12 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLineEdit,
+    QPushButton,
     QScrollArea,
     QSlider,
     QVBoxLayout,
@@ -16,10 +19,12 @@ from PySide6.QtWidgets import (
 from app.config import ORG_NAME, VERSION
 from app.context import AppContext
 from app.formatting import format_size
+from app.input.hotkeys import bindings as keyboard_bindings
+from app.input.keymap import PAD_IDS, PAD_KEYS
 from app.sharing.client import SharingClient, SharingError
 from app.sharing.urls import normalise_service_url
 from app.storage.settings import THEMES
-from app.ui.widgets import Panel, ScreenHeader, button, confirm, info, label, warn
+from app.ui.widgets import KeyCaptureDialog, Panel, ScreenHeader, button, confirm, info, label, warn
 
 THEME_LABELS = {"mocha": "Mocha", "mist": "Mist blue", "midnight": "Midnight"}
 
@@ -79,6 +84,34 @@ class SettingsScreen(QWidget):
         self.motion_box = QCheckBox("Reduce motion")
         appearance_layout.addWidget(self.motion_box)
         layout.addWidget(appearance)
+
+        keyboard = Panel()
+        keyboard_layout = QVBoxLayout(keyboard)
+        keyboard_layout.setContentsMargins(18, 16, 18, 16)
+        keyboard_layout.setSpacing(10)
+        keyboard_layout.addWidget(label("Computer keyboard", "Section"))
+        keyboard_layout.addWidget(
+            label(
+                "Click a pad and press the key that should play it. Backspace clears a key, Esc cancels.",
+                "Subtle",
+            )
+        )
+        self.keyboard_map = keyboard_bindings(context.settings.get("keyboard_map"))
+        self.key_buttons: dict[str, QPushButton] = {}
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        for index, pad_id in enumerate(PAD_IDS):
+            bind = button("")
+            bind.setObjectName("KeyBind")
+            bind.clicked.connect(lambda checked=False, identifier=pad_id: self._capture_key(identifier))
+            grid.addWidget(bind, index // 8, index % 8)
+            self.key_buttons[pad_id] = bind
+        keyboard_layout.addLayout(grid)
+        restore = button("Restore default keys")
+        restore.clicked.connect(self._restore_keys)
+        keyboard_layout.addWidget(restore, alignment=Qt.AlignLeft)
+        self._refresh_key_buttons()
+        layout.addWidget(keyboard)
 
         sharing = Panel()
         sharing_layout = QVBoxLayout(sharing)
@@ -141,6 +174,33 @@ class SettingsScreen(QWidget):
         self.volume_value.setText(f"{value}%")
         self.context.engine.set_master_volume(value / 100.0)
 
+    def _capture_key(self, pad_id: str) -> None:
+        dialog = KeyCaptureDialog(pad_id, self.keyboard_map.get(pad_id, ""), self)
+        if dialog.exec() != QDialog.Accepted:
+            return
+        previous = self.keyboard_map.get(pad_id, "")
+        key = dialog.key
+        if key:
+            for other, bound in list(self.keyboard_map.items()):
+                if other != pad_id and bound == key:
+                    self.keyboard_map[other] = previous
+        self.keyboard_map[pad_id] = key
+        self._refresh_key_buttons()
+        if key:
+            self.message.emit(f"{pad_id} plays on {key.upper()}. Save settings to keep it.")
+        else:
+            self.message.emit(f"{pad_id} has no computer key. Save settings to keep it.")
+
+    def _restore_keys(self) -> None:
+        self.keyboard_map = dict(PAD_KEYS)
+        self._refresh_key_buttons()
+        self.message.emit("Default keys restored. Save settings to keep them.")
+
+    def _refresh_key_buttons(self) -> None:
+        for pad_id, bind in self.key_buttons.items():
+            key = self.keyboard_map.get(pad_id, "")
+            bind.setText(f"{pad_id}\n{key.upper()}" if key else f"{pad_id}\n—")
+
     def refresh(self) -> None:
         settings = self.context.settings
         self.volume.blockSignals(True)
@@ -152,6 +212,8 @@ class SettingsScreen(QWidget):
         self.boot_box.setChecked(bool(settings.get("boot_animation")))
         self.motion_box.setChecked(bool(settings.get("reduce_motion")))
         self.sharing_box.setChecked(bool(settings.get("sharing_enabled")))
+        self.keyboard_map = keyboard_bindings(settings.get("keyboard_map"))
+        self._refresh_key_buttons()
         self.url_field.setText(str(settings.get("sharing_url") or ""))
         self.token_field.setText(str(settings.get("sharing_token") or ""))
         engine = self.context.engine
@@ -177,6 +239,7 @@ class SettingsScreen(QWidget):
         settings.set("theme", self.theme_box.currentData())
         settings.set("boot_animation", self.boot_box.isChecked())
         settings.set("reduce_motion", self.motion_box.isChecked())
+        settings.set("keyboard_map", self.keyboard_map)
         settings.set("sharing_url", url)
         settings.set("sharing_token", self.token_field.text().strip())
         settings.set("sharing_enabled", self.sharing_box.isChecked())
@@ -198,6 +261,7 @@ class SettingsScreen(QWidget):
         self.context.engine.set_master_volume(float(self.context.settings.get("master_volume")))
         self.theme_changed.emit(str(self.context.settings.get("theme")))
         self.refresh()
+        self.settings_saved.emit()
         self.message.emit("Settings reset to defaults.")
 
     def _test_connection(self) -> None:

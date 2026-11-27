@@ -17,7 +17,7 @@ This repository contains the software for the Standard model. The Mini, Pro and 
 - Settings for volume, theme, boot animation and sharing
 - Boot animation with a pixel cat, logo reveal and a skip touch
 - Diagnostics written to the data folder on exit
-- Windows, Linux and macOS support for desktop testing, with keyboard triggers for the pads on every screen
+- Windows, Linux and macOS support for desktop testing, with keyboard triggers for the pads on every screen, remappable in Settings
 
 Sharing needs a service. The client and API contract are in place, the service itself is not part of this repository. Queueing an upload works without one.
 

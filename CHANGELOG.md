@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Added:
+
+- Computer keyboard mapping in Settings, with a key per pad, swapping when a key is reused and a default restore
+
 Changed:
 
 - Computer keyboard pad triggers now work on every screen and are ignored while typing in a text field

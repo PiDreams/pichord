@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (
 
 from app.audio.engine import AudioError
 from app.context import AppContext
-from app.input.keymap import PAD_ROWS, PAD_SHORTCUTS
+from app.input.hotkeys import bindings as keyboard_bindings
+from app.input.keymap import PAD_ROWS
 from app.ui.widgets import Panel, ScreenHeader, button, label, truncate
 
 
@@ -25,15 +26,15 @@ class PadButton(QPushButton):
         self.setCursor(Qt.PointingHandCursor)
         self.setProperty("assigned", False)
 
-    def show_assignment(self, sample_name: str | None) -> None:
+    def show_assignment(self, sample_name: str | None, shortcut: str = "") -> None:
         self.setProperty("assigned", sample_name is not None)
-        shortcut = PAD_SHORTCUTS.get(self.key_id, "")
+        key_hint = f"Computer key: {shortcut.upper()}" if shortcut else "No computer key"
         if sample_name:
             self.setText(f"{self.key_id}\n{truncate(sample_name, 16)}")
-            self.setToolTip(f"{sample_name}\nComputer key: {shortcut.upper()}")
+            self.setToolTip(f"{sample_name}\n{key_hint}")
         else:
             self.setText(self.key_id)
-            self.setToolTip(f"No sound assigned\nComputer key: {shortcut.upper()}")
+            self.setToolTip(f"No sound assigned\n{key_hint}")
         self.style().unpolish(self)
         self.style().polish(self)
 
@@ -46,6 +47,7 @@ class HomeScreen(QWidget):
         super().__init__(parent)
         self.context = context
         self.pads: dict[str, PadButton] = {}
+        self.bindings = keyboard_bindings(context.settings.get("keyboard_map"))
         self.setFocusPolicy(Qt.StrongFocus)
 
         layout = QVBoxLayout(self)
@@ -76,7 +78,7 @@ class HomeScreen(QWidget):
         layout.addWidget(board, 1)
         layout.addWidget(
             label(
-                "Computer keys: 1-8 top row, Q-I bottom row, Esc stops all. They work on every screen.",
+                "Computer keys play the pads on every screen and can be changed in Settings. Esc stops all.",
                 "Subtle",
             )
         )
@@ -128,13 +130,14 @@ class HomeScreen(QWidget):
 
     def refresh(self) -> None:
         assignments = self.context.keymap.load()
+        self.bindings = keyboard_bindings(self.context.settings.get("keyboard_map"))
         for key_id, pad in self.pads.items():
             assignment = assignments[key_id]
             name = None
             if assignment.sample_id:
                 sample = self.context.library.get(assignment.sample_id)
                 name = sample.name if sample is not None else "Missing sample"
-            pad.show_assignment(name)
+            pad.show_assignment(name, self.bindings.get(key_id, ""))
         self.volume.blockSignals(True)
         self.volume.setValue(int(round(float(self.context.settings.get("master_volume")) * 100)))
         self.volume.blockSignals(False)

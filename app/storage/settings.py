@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from app.input.hotkeys import clean_map
 from app.sharing.urls import normalise_service_url
 
 SETTINGS_VERSION = 1
@@ -17,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "theme": "mocha",
     "boot_animation": True,
     "reduce_motion": False,
+    "keyboard_map": {},
     "sort_field": "name",
     "sharing_enabled": False,
     "sharing_url": "",
@@ -97,6 +99,7 @@ class Settings:
             "theme": _as_choice(values.get("theme"), THEMES, "mocha"),
             "boot_animation": _as_bool(values.get("boot_animation"), True),
             "reduce_motion": _as_bool(values.get("reduce_motion"), False),
+            "keyboard_map": clean_map(values.get("keyboard_map")),
             "sort_field": _as_choice(values.get("sort_field"), SORT_FIELDS, "name"),
             "sharing_enabled": _as_bool(values.get("sharing_enabled"), False),
             "sharing_url": _as_url(values.get("sharing_url")),

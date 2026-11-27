@@ -116,6 +116,43 @@ class KeyChoiceDialog(QDialog):
         return str(self.choices.currentData())
 
 
+class KeyCaptureDialog(QDialog):
+    def __init__(self, pad_id: str, current: str = "", parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Computer key")
+        self.setMinimumWidth(340)
+        self.pad_id = pad_id
+        self.key = current
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+        layout.addWidget(label(pad_id, "Section"))
+        layout.addWidget(label("Press the key that should play this pad.", "Subtle"))
+        layout.addWidget(label(current.upper() if current else "Not bound", "Value"))
+        layout.addWidget(label("Backspace removes the key. Esc cancels.", "Subtle"))
+        buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setFocus()
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape:
+            self.reject()
+            return
+        if event.key() in (Qt.Key_Backspace, Qt.Key_Delete):
+            self.key = ""
+            self.accept()
+            return
+        if event.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier):
+            return
+        text = event.text()
+        if len(text) == 1 and text.isprintable() and not text.isspace():
+            self.key = text.lower()
+            self.accept()
+            return
+        super().keyPressEvent(event)
+
+
 def confirm(parent, title: str, text: str, accept_label: str = "Continue") -> bool:
     box = QMessageBox(parent)
     box.setWindowTitle(title)
