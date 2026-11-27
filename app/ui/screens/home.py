@@ -12,8 +12,10 @@ from PySide6.QtWidgets import (
 
 from app.audio.engine import AudioError
 from app.context import AppContext
-from app.input.keymap import PAD_ROWS
+from app.input.keymap import PAD_IDS, PAD_ROWS
 from app.ui.widgets import Panel, ScreenHeader, button, label, truncate
+
+KEY_TRIGGERS = dict(zip("12345678qwertyui", PAD_IDS, strict=True))
 
 
 class PadButton(QPushButton):
@@ -45,6 +47,7 @@ class HomeScreen(QWidget):
         super().__init__(parent)
         self.context = context
         self.pads: dict[str, PadButton] = {}
+        self.setFocusPolicy(Qt.StrongFocus)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(28, 24, 28, 24)
@@ -72,6 +75,7 @@ class HomeScreen(QWidget):
                 grid.addWidget(pad, row_index, column_index)
                 self.pads[key_id] = pad
         layout.addWidget(board, 1)
+        layout.addWidget(label("Computer keys: 1-8 and Q to I play the pads, Esc stops all.", "Subtle"))
 
         footer = Panel()
         footer_row = QHBoxLayout(footer)
@@ -140,6 +144,19 @@ class HomeScreen(QWidget):
             self.notice.setText(engine_error)
             self.notice.show()
 
+    def keyPressEvent(self, event) -> None:
+        text = event.text().lower()
+        if text in KEY_TRIGGERS:
+            self.trigger_pad(KEY_TRIGGERS[text])
+            event.accept()
+            return
+        if event.key() == Qt.Key_Escape:
+            self.stop_all()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self.refresh()
+        self.setFocus()

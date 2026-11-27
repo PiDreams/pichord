@@ -17,6 +17,7 @@ This repository contains the software for the Standard model. The Mini, Pro and 
 - Settings for volume, theme, boot animation and sharing
 - Boot animation with a pixel cat, logo reveal and a skip touch
 - Diagnostics written to the data folder on exit
+- Windows, Linux and macOS support for desktop testing, with keyboard triggers for the pads
 
 Sharing needs a service. The client and API contract are in place, the service itself is not part of this repository. Queueing an upload works without one.
 
@@ -36,7 +37,7 @@ pip install -r requirements-dev.txt
 python run.py
 ```
 
-On Windows the activation script is `.venv\Scripts\activate`. The same commands work in Git Bash or PowerShell.
+On Windows, double-click `run.bat` or run `.\run.bat` in a terminal from the project folder. The first run creates `.venv`, installs the runtime requirements and starts PiChord; later runs only start it. `scripts\check.bat` runs the tests and the linter in the same environment.
 
 ## Data folder
 
@@ -62,6 +63,8 @@ Set `PICHORD_HOME` to use a different folder, which is useful for testing.
 python -m pytest
 python -m ruff check app tests
 ```
+
+Windows: `scripts\check.bat`.
 
 The test suite covers validation, metadata reading, the library, settings, schema migrations, pad mappings, the upload queue, the sharing client contract, the sync worker and the audio mixer. It does not need an audio device or a display.
 

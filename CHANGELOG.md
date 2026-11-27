@@ -17,4 +17,5 @@ Added:
 - Mocha, mist blue and midnight themes
 - Boot animation with a pixel cat and logo reveal
 - Diagnostics reports and rotating logs
-- Test suite covering the storage, library, audio mixer and sharing layers
+- Windows launcher with first-run environment setup, and keyboard pad triggers for desktop testing
+- Test suite covering the storage, library, audio mixer, sharing layers and window startup

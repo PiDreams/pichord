@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+from app.audio.engine import AudioEngine
+from app.config import Paths
+from app.context import AppContext
+from app.input.keymap import PAD_IDS, KeyMap
+from app.library.library import Library
+from app.sharing.queue import UploadQueue
+from app.storage.database import Database
+from app.storage.settings import Settings
+from app.ui.app_window import MainWindow
+from app.ui.screens.home import KEY_TRIGGERS
+from tests.conftest import write_wav
+
+
+@pytest.fixture(scope="module")
+def application():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+
+@pytest.fixture
+def context(tmp_path: Path) -> AppContext:
+    paths = Paths.at(tmp_path / "PiChord")
+    paths.ensure()
+    database = Database(paths.database)
+    database.migrate()
+    return AppContext(
+        paths=paths,
+        settings=Settings.load(paths.settings),
+        library=Library(paths, database),
+        engine=AudioEngine(),
+        keymap=KeyMap(database),
+        queue=UploadQueue(database),
+    )
+
+
+def test_window_builds_every_screen(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    for name in window.screens:
+        window.open_screen(name)
+        window.screens[name].refresh()
+    assert window.stack.count() == 5
+    assert len(window.home.pads) == 16
+    window.close()
+
+
+def test_keyboard_covers_the_whole_layout() -> None:
+    assert len(KEY_TRIGGERS) == 16
+    assert set(KEY_TRIGGERS.values()) == set(PAD_IDS)
+
+
+def test_keyboard_press_reaches_pad(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    window.show()
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    QTest.keyClick(window.home, Qt.Key_1)
+    assert messages
+    assert "C3 has no sound" in messages[-1]
+    window.close()
+
+
+def test_clicking_pad_without_assignment_reports(application, context: AppContext) -> None:
+    window = MainWindow(context)
+    messages: list[str] = []
+    window.home.message.connect(messages.append)
+    window.home.pads["C3"].click()
+    assert messages
+    assert "no sound" in messages[0]
+    window.close()
+
+
+def test_assigned_pad_plays_through_engine(application, context: AppContext, tmp_path: Path) -> None:
+    source = write_wav(tmp_path / "source" / "pad.wav")
+    sample = context.library.import_file(source)
+    context.keymap.assign("C3", sample.id)
+    context.engine.available = True
+    window = MainWindow(context)
+    window.home.trigger_pad("C3")
+    assert context.engine.voice_count == 1
+    context.engine.stop_all()
+    window.close()

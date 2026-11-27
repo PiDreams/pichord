@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 
 from app.audio.engine import AudioEngine
-from app.config import APP_NAME, ORG_NAME, VERSION, Paths
+from app.config import APP_NAME, ASSETS_DIR, ORG_NAME, VERSION, Paths
 from app.context import AppContext
 from app.input.keymap import KeyMap
 from app.library.library import Library
@@ -53,6 +53,7 @@ def build_context() -> AppContext:
 
 
 def run() -> int:
+    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from app.ui.app_window import MainWindow
@@ -65,6 +66,9 @@ def run() -> int:
     application.setOrganizationName(ORG_NAME)
     application.setApplicationVersion(VERSION)
     application.setStyleSheet(stylesheet(str(context.settings.get("theme"))))
+    icon_path = ASSETS_DIR / "pichord-logo.svg"
+    if icon_path.exists():
+        application.setWindowIcon(QIcon(str(icon_path)))
 
     window = MainWindow(context)
     window.theme_changed.connect(lambda name: application.setStyleSheet(stylesheet(name)))

@@ -48,6 +48,12 @@ The queue shows each entry with its state, attempt count, progress and the last 
 
 Settings save to `~/PiChord/settings.json`. If that file is damaged, PiChord keeps a copy named `settings.json.corrupt` and starts from defaults.
 
+## Testing on a computer
+
+PiChord runs the same code on Windows, Linux and macOS, so the instrument can be tried without the handheld. Start it with `.\run.bat` on Windows or `python run.py` elsewhere.
+
+Without a touchscreen the pads answer to the pointer and to the keyboard: `1` to `8` play the top row, `Q` to `I` play the bottom row, and `Esc` stops every sound. Imports use the normal file picker of the system. The home screen names the audio device it opened and shows the reason when none could be used.
+
 ## Troubleshooting
 
 **No sound.** The home screen shows the audio error. Check the output device with `aplay -l` and `speaker-test -c 2`, then restart the app.

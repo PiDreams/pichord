@@ -13,7 +13,9 @@ pip install -r requirements-dev.txt
 python run.py
 ```
 
-Windows uses `.venv\Scripts\activate`. On Linux, audio needs PortAudio:
+On Windows, `.\run.bat` does the same work in one step: it creates `.venv`, installs `requirements.txt` and starts the app. `scripts\check.bat` runs the tests and lint in that environment. Git Bash users can follow the commands above with `.venv\Scripts\activate`.
+
+On Linux, audio needs PortAudio:
 
 ```
 sudo apt install libportaudio2 libsndfile1 ffmpeg

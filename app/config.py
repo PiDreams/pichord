@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +19,9 @@ SHARING_API_TIMEOUT = 60.0
 SHARING_POLL_SECONDS = 20.0
 SHARING_MAX_ATTEMPTS = 6
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+ASSETS_DIR = PROJECT_ROOT / "assets"
+
 
 @dataclass(frozen=True)
 class Paths:
@@ -36,12 +38,7 @@ class Paths:
     @classmethod
     def default(cls) -> Paths:
         override = os.environ.get("PICHORD_HOME")
-        if override:
-            root = Path(override).expanduser()
-        elif sys.platform == "win32":
-            root = Path.home() / "PiChord"
-        else:
-            root = Path.home() / "PiChord"
+        root = Path(override).expanduser() if override else Path.home() / "PiChord"
         return cls.at(root.absolute())
 
     @classmethod
